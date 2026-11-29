@@ -149,7 +149,7 @@ pub fn open_launcher(cx: &mut App, show: bool) {
         .open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions { title: Some("Kinora".into()), appears_transparent: true, traffic_light_position: None }),
+                titlebar: Some(TitlebarOptions { title: Some("Kinora".into()), appears_transparent: true, traffic_light_position: NATIVE_WINDOW_BUTTONS.then(|| point(px(14.), px(14.))) }),
                 is_resizable: false,
                 window_min_size: Some(size),
                 app_id: Some("kinora".into()),
@@ -786,7 +786,10 @@ impl Launcher {
                         l.load_recents(cx);
                         // "Kinora can help": offer captions when they are on and a model is ready.
                         let captions_ready = kinora_captions::enabled() && kinora_captions::models::is_ready(&kinora_captions::model());
+                        #[cfg(windows)]
                         kinora_hints::recording_saved(&dir.path, captions_ready);
+                        #[cfg(not(windows))]
+                        let _ = captions_ready;
                         crate::editor::open_editor(dir, cx);
                     }
                     Err(e) => {
@@ -823,24 +826,28 @@ impl Launcher {
             .h(px(42.))
             .flex()
             .items_center()
-            .px(px(14.))
+            .pl(px(TITLEBAR_PAD_LEFT))
+            .pr(px(14.))
             .gap(px(8.))
             .child(div().flex().items_center().gap(px(8.)).flex_1().h_full().title_drag().child(
                 img(crate::theme::logo()).size(px(20.)),
             ).child(div().text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child("Kinora")))
-            .child(
-                icon_button("min", "minus", 14.)
-                    .window_control_area(WindowControlArea::Min)
-                    .on_click(cx.listener(|_, _, window, _| window.minimize_window())),
-            )
-            .child(
-                icon_button("close", "x", 14.)
-                    .window_control_area(WindowControlArea::Close)
-                    .on_click(cx.listener(|l, _, window, cx| {
-                        l.park(window, cx);
-                        cx.defer(crate::recorder_closed);
-                    })),
-            )
+            // macOS draws its own traffic lights (closing parks the window, see `open_launcher`).
+            .when(!NATIVE_WINDOW_BUTTONS, |d| {
+                d.child(
+                    icon_button("min", "minus", 14.)
+                        .window_control_area(WindowControlArea::Min)
+                        .on_click(cx.listener(|_, _, window, _| window.minimize_window())),
+                )
+                .child(
+                    icon_button("close", "x", 14.)
+                        .window_control_area(WindowControlArea::Close)
+                        .on_click(cx.listener(|l, _, window, cx| {
+                            l.park(window, cx);
+                            cx.defer(crate::recorder_closed);
+                        })),
+                )
+            })
     }
 
     fn mode_tabs(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1522,8 +1529,14 @@ pub fn pick_area_and_record(cx: &mut App) {
         }
         l.settings = Settings::load();
         l.displays = kinora_capture::list_displays();
-        let p = kinora_shell_core::shell::cursor();
-        let under = |d: &&DisplayInfo| p.x >= d.x && p.x < d.x + d.width as i32 && p.y >= d.y && p.y < d.y + d.height as i32;
+        #[cfg(windows)]
+        let (px_, py_) = {
+            let p = kinora_shell_core::shell::cursor();
+            (p.x, p.y)
+        };
+        #[cfg(not(windows))]
+        let (px_, py_) = kinora_capture::cursor_position();
+        let under = |d: &&DisplayInfo| px_ >= d.x && px_ < d.x + d.width as i32 && py_ >= d.y && py_ < d.y + d.height as i32;
         let d = l.displays.iter().find(under).or_else(|| l.displays.iter().find(|d| d.primary)).or(l.displays.first()).cloned();
         let Some(d) = d else {
             l.start_failed(tr("No display"), cx);

@@ -217,7 +217,7 @@ fn open_audio_editor_now(dir: ProjectDir, cx: &mut App) {
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(bounds),
-            titlebar: Some(TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: None }),
+            titlebar: Some(TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: NATIVE_WINDOW_BUTTONS.then(|| point(px(16.), px(16.))) }),
             window_min_size: Some(size(px(980.), px(620.))),
             app_id: Some("kinora".into()),
             ..Default::default()
@@ -691,7 +691,7 @@ impl AudioEditor {
                     .flex_1()
                     .min_w_0()
                     .h_full()
-                    .pl(px(14.))
+                    .pl(px(TITLEBAR_PAD_LEFT))
                     .title_drag()
                     .child(img(crate::theme::logo()).size(px(20.)))
                     .child(div().px(px(7.)).py(px(2.)).rounded(px(6.)).bg(rgb(0x123b2f)).text_size(px(10.5)).text_color(rgb(OK)).child("AUDIO"))
@@ -705,9 +705,12 @@ impl AudioEditor {
                 e.tab = ATab::Export;
                 cx.notify();
             })))
-            .child(icon_button("a-wmin", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
-            .child(icon_button("a-wmax", "area", 13.).window_control_area(WindowControlArea::Max).on_click(cx.listener(|_, _, w, _| titlebar::toggle_maximize(w))))
-            .child(icon_button("a-wclose", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())))
+            .when(!NATIVE_WINDOW_BUTTONS, |d| {
+                d
+                    .child(icon_button("a-wmin", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
+                    .child(icon_button("a-wmax", "area", 13.).window_control_area(WindowControlArea::Max).on_click(cx.listener(|_, _, w, _| titlebar::toggle_maximize(w))))
+                    .child(icon_button("a-wclose", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())))
+            })
     }
 
     fn waveform(&self, cx: &mut Context<Self>) -> impl IntoElement {

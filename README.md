@@ -268,6 +268,23 @@ cargo run --release -p kinora
 
 If CMake is not on `PATH`, copy `.cargo/config.example.toml` to `.cargo/config.toml` and point `CMAKE` at it.
 
+### macOS
+
+Requirements: macOS 14.4 or newer, Rust, `ffmpeg` and `cmake` (`brew install ffmpeg cmake`).
+
+```bash
+scripts/bundle-macos.sh --install
+```
+
+This builds `Kinora.app`, signs it with your Apple Development identity when you have one (so the
+Screen Recording / Microphone permissions survive rebuilds) and copies it to `/Applications`. On a
+Mac, Kinora is the recorder, the video editor and the audio studio, plus a notch that grows out of
+the MacBook's own notch: invisible when idle, small "wings" beside the camera while something is
+live (recording, timer, music), and a card when you rest the pointer on it (Home with clock,
+now playing and recording controls; Timer; Tasks). *Record → Open the Notch* (Ctrl+Option+N)
+opens it from the keyboard. The hub opens with the tools that work on both systems; Windows-only tools (cleaner, tweaks, Game Mode…) stay on Windows.
+Settings and logs are in `~/Library/Application Support/Kinora/`.
+
 Useful switches: `kinora.exe --mcp` (MCP server on stdio), `kinora.exe --ask "start a 25 minute timer"`, `kinora.exe --quit`.
 
 Run the tests with `cargo test --workspace`.

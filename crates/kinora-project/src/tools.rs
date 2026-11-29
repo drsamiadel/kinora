@@ -92,6 +92,21 @@ pub fn start_ffmpeg_install() -> bool {
         .is_ok()
 }
 
+/// macOS: open Terminal running `brew install ffmpeg` (or the Homebrew page when brew is
+/// missing). The user watches and confirms it there. False if Terminal could not be asked.
+#[cfg(target_os = "macos")]
+pub fn start_ffmpeg_install() -> bool {
+    clear_cache();
+    let script = "if command -v brew >/dev/null || [ -x /opt/homebrew/bin/brew ]; then PATH=/opt/homebrew/bin:/usr/local/bin:$PATH brew install ffmpeg; echo; echo 'You can close this window. Kinora picks up ffmpeg by itself.'; else echo 'Homebrew is not installed: opening https://brew.sh'; open https://brew.sh; fi";
+    std::process::Command::new("/usr/bin/osascript")
+        .arg("-e")
+        .arg(format!("tell application \"Terminal\" to do script \"{}\"", script.replace('\\', "\\\\").replace('"', "\\\"")))
+        .arg("-e")
+        .arg("tell application \"Terminal\" to activate")
+        .spawn()
+        .is_ok()
+}
+
 /// First `dir/exe` that is an existing file.
 pub fn search(exe: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     dirs.iter().map(|d| d.join(exe)).find(|p| p.is_file())
@@ -125,6 +140,11 @@ pub fn candidate_dirs(name: &str) -> Vec<PathBuf> {
     }
     for root in package_roots {
         dirs.extend(package_bin_dirs(&root, name));
+    }
+    // Apps launched from Finder / the Dock do not inherit the shell PATH: Homebrew / MacPorts.
+    #[cfg(target_os = "macos")]
+    for d in ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"] {
+        dirs.push(PathBuf::from(d));
     }
     dirs.push(PathBuf::from(r"C:\ffmpeg\bin"));
     if let Some(pf) = env("ProgramFiles") {

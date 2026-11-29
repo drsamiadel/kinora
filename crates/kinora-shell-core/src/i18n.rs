@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 use parking_lot::RwLock;
+#[cfg(windows)]
 use windows::Win32::Globalization::{GetUserDefaultLocaleName, GetUserDefaultUILanguage, LCIDToLocaleName};
 
 use crate::{settings, util};
@@ -85,6 +86,25 @@ pub fn lang_dirs() -> Vec<PathBuf> {
     v
 }
 
+#[cfg(not(windows))]
+fn user_locale() -> (String, String) {
+    // macOS: AppleLocale is e.g. "en_US" / "ar_EG"; AppleLanguages lists the UI languages.
+    let read = |args: &[&str]| {
+        std::process::Command::new("/usr/bin/defaults").args(args).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let locale = read(&["read", "-g", "AppleLocale"])
+        .map(|s| s.trim().split('@').next().unwrap_or("").replace('_', "-"))
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var("LANG").ok().map(|l| l.split('.').next().unwrap_or("").replace('_', "-")).filter(|s| !s.is_empty()))
+        .unwrap_or_else(|| "en-US".into());
+    let ui = read(&["read", "-g", "AppleLanguages"])
+        .and_then(|s| s.split('"').nth(1).map(str::to_owned).or_else(|| s.lines().nth(1).map(|l| l.trim().trim_end_matches(',').to_owned())))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| locale.clone());
+    (locale, ui)
+}
+
+#[cfg(windows)]
 fn user_locale() -> (String, String) {
     let mut name = [0u16; 85];
     let n = unsafe { GetUserDefaultLocaleName(&mut name) };

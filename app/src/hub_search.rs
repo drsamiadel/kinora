@@ -95,11 +95,7 @@ pub struct Hit {
 
 /// Stable id of a settings item inside its page (its key, or its English label for buttons).
 pub fn item_id(item: &settings::Item) -> String {
-    if item.key.is_empty() {
-        format!("label:{}", item.label)
-    } else {
-        item.key.clone()
-    }
+    crate::settings_ui::item_id(item)
 }
 
 // ------------------------------------------------------------------------------------------------

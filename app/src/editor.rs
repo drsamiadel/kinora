@@ -13,7 +13,7 @@ use kinora_project::{
 };
 use crate::rtl_text::{t, tf};
 use crate::settings_ui::{TextEvent, TextField};
-use crate::tools::snippets::TextArea;
+use crate::text_area::TextArea;
 use kinora_project::encode::fmt_size;
 use parking_lot::Mutex;
 use std::cell::RefCell;
@@ -356,7 +356,7 @@ fn open_editor_now(dir: ProjectDir, cx: &mut App) {
     let opened = cx.open_window(
         WindowOptions {
             window_bounds: Some(bounds),
-            titlebar: Some(TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: None }),
+            titlebar: Some(TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: NATIVE_WINDOW_BUTTONS.then(|| point(px(16.), px(16.))) }),
             window_min_size: Some(size(px(980.), px(640.))),
             app_id: Some("kinora".into()),
             ..Default::default()
@@ -1179,7 +1179,7 @@ impl Editor {
                     .flex_1()
                     .min_w_0()
                     .h_full()
-                    .pl(px(14.))
+                    .pl(px(TITLEBAR_PAD_LEFT))
                     .title_drag()
                     .child(img(crate::theme::logo()).size(px(20.)))
                     .child(div().text_size(px(13.5)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(crate::rtl_text::v(self.project.name.clone())))
@@ -1207,9 +1207,12 @@ impl Editor {
                         cx.notify();
                     })),
             )
-            .child(icon_button("wmin", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
-            .child(icon_button("wmax", "area", 13.).window_control_area(WindowControlArea::Max).on_click(cx.listener(|_, _, w, _| titlebar::toggle_maximize(w))))
-            .child(icon_button("wclose", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())))
+            .when(!NATIVE_WINDOW_BUTTONS, |d| {
+                d
+                    .child(icon_button("wmin", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
+                    .child(icon_button("wmax", "area", 13.).window_control_area(WindowControlArea::Max).on_click(cx.listener(|_, _, w, _| titlebar::toggle_maximize(w))))
+                    .child(icon_button("wclose", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())))
+            })
     }
 
     fn preview(&self, cx: &mut Context<Self>) -> impl IntoElement {

@@ -1,31 +1,50 @@
 // Kinora — PC toolkit: screen recorder + studio, audio studio, notch, game mode, cleaner and more.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// The macOS build leaves out the Windows toolkit, so some shared helpers have no caller there.
+#![cfg_attr(not(windows), allow(dead_code))]
 
-mod agent_confirm;
 mod anchor;
 mod area;
 mod audio_editor;
 mod editor;
-mod elevation;
-mod hub;
-mod hub_search;
-mod instance;
 mod launcher;
-mod pdf;
 mod rtl_text;
 mod settings;
 mod settings_ui;
 mod studio;
+mod text_area;
 mod text_edit;
 mod theme;
 mod titlebar;
 mod toast;
+// The Windows PC toolkit: hub, tools, elevation, single instance, PDF reader, AI confirmations.
+#[cfg(windows)]
+mod agent_confirm;
+#[cfg(windows)]
+mod elevation;
+#[cfg(windows)]
+mod hub;
+#[cfg(windows)]
+mod hub_search;
+#[cfg(windows)]
+mod instance;
+#[cfg(windows)]
+mod pdf;
+#[cfg(windows)]
 mod tools;
+// macOS: app start-up, the notch around the hardware notch, the menu-bar item.
+#[cfg(target_os = "macos")]
+mod mac;
 
 use futures::channel::mpsc::UnboundedSender;
+#[cfg(windows)]
 use futures::StreamExt;
 use gpui::*;
-use kinora_shell_core::{hotkeys, services, tray, ShellHandle};
+use kinora_shell_core::{hotkeys, ShellHandle};
+#[cfg(windows)]
+use kinora_shell_core::services;
+#[cfg(windows)]
+use kinora_shell_core::tray;
 use std::borrow::Cow;
 use std::sync::OnceLock;
 
@@ -95,8 +114,16 @@ pub(crate) fn trace(msg: &str) {
         let _ = std::fs::remove_file(&p);
     }
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&p) {
-        let st = unsafe { kinora_shell_core::windows::Win32::System::SystemInformation::GetLocalTime() };
-        let _ = writeln!(f, "{:02}:{:02}:{:02}.{:03} [{}] {msg}", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, std::process::id());
+        #[cfg(windows)]
+        {
+            let st = unsafe { kinora_shell_core::windows::Win32::System::SystemInformation::GetLocalTime() };
+            let _ = writeln!(f, "{:02}:{:02}:{:02}.{:03} [{}] {msg}", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds, std::process::id());
+        }
+        #[cfg(not(windows))]
+        {
+            let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let _ = writeln!(f, "{ms} [{}] {msg}", std::process::id());
+        }
     }
 }
 
@@ -115,6 +142,12 @@ fn init_logging() {
     log::set_max_level(log::LevelFilter::Info);
 }
 
+#[cfg(target_os = "macos")]
+fn main() {
+    mac::main();
+}
+
+#[cfg(windows)]
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
@@ -311,40 +344,7 @@ fn main() {
     });
 
     Application::new().with_assets(Assets).run(move |cx: &mut App| {
-        cx.bind_keys([
-            KeyBinding::new("space", TogglePlay, Some("Editor")),
-            KeyBinding::new("s", Split, Some("Editor")),
-            KeyBinding::new("delete", DeleteSelected, Some("Editor")),
-            KeyBinding::new("backspace", DeleteSelected, Some("Editor")),
-            KeyBinding::new("z", AddZoom, Some("Editor")),
-            KeyBinding::new("ctrl-z", Undo, Some("Editor")),
-            KeyBinding::new("ctrl-shift-z", Redo, Some("Editor")),
-            KeyBinding::new("ctrl-y", Redo, Some("Editor")),
-            KeyBinding::new("cmd-z", Undo, Some("Editor")),
-            KeyBinding::new("cmd-shift-z", Redo, Some("Editor")),
-            KeyBinding::new("left", StepBack, Some("Editor")),
-            KeyBinding::new("right", StepForward, Some("Editor")),
-            KeyBinding::new("escape", CloseOverlay, Some("Editor")),
-            KeyBinding::new("escape", CloseOverlay, Some("Area")),
-            KeyBinding::new("space", TogglePlay, Some("AudioEditor")),
-            KeyBinding::new("s", Split, Some("AudioEditor")),
-            KeyBinding::new("delete", DeleteSelected, Some("AudioEditor")),
-            KeyBinding::new("backspace", DeleteSelected, Some("AudioEditor")),
-            KeyBinding::new("m", AddMarker, Some("AudioEditor")),
-            KeyBinding::new("ctrl-z", Undo, Some("AudioEditor")),
-            KeyBinding::new("ctrl-shift-z", Redo, Some("AudioEditor")),
-            KeyBinding::new("ctrl-y", Redo, Some("AudioEditor")),
-            KeyBinding::new("cmd-z", Undo, Some("AudioEditor")),
-            KeyBinding::new("cmd-shift-z", Redo, Some("AudioEditor")),
-            KeyBinding::new("left", StepBack, Some("AudioEditor")),
-            KeyBinding::new("right", StepForward, Some("AudioEditor")),
-            KeyBinding::new("escape", CloseOverlay, Some("AudioEditor")),
-        ]);
-        // Text boxes inside the studio windows (text overlays, export bitrate): their keys are
-        // typing / caret keys, not the editor's single-key shortcuts.
-        for ctx in ["TextArea", "TextField"] {
-            cx.bind_keys(["space", "s", "z", "m", "delete", "backspace", "left", "right"].map(|k| KeyBinding::new(k, NoAction, Some(ctx))));
-        }
+        bind_app_keys(cx);
         kinora_captions::register_settings();
         settings_ui::register_general();
         sync_autostart();
@@ -389,6 +389,44 @@ fn main() {
     });
 }
 
+/// Editor / audio studio / text box key bindings (both platforms).
+fn bind_app_keys(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("space", TogglePlay, Some("Editor")),
+        KeyBinding::new("s", Split, Some("Editor")),
+        KeyBinding::new("delete", DeleteSelected, Some("Editor")),
+        KeyBinding::new("backspace", DeleteSelected, Some("Editor")),
+        KeyBinding::new("z", AddZoom, Some("Editor")),
+        KeyBinding::new("ctrl-z", Undo, Some("Editor")),
+        KeyBinding::new("ctrl-shift-z", Redo, Some("Editor")),
+        KeyBinding::new("ctrl-y", Redo, Some("Editor")),
+        KeyBinding::new("cmd-z", Undo, Some("Editor")),
+        KeyBinding::new("cmd-shift-z", Redo, Some("Editor")),
+        KeyBinding::new("left", StepBack, Some("Editor")),
+        KeyBinding::new("right", StepForward, Some("Editor")),
+        KeyBinding::new("escape", CloseOverlay, Some("Editor")),
+        KeyBinding::new("escape", CloseOverlay, Some("Area")),
+        KeyBinding::new("space", TogglePlay, Some("AudioEditor")),
+        KeyBinding::new("s", Split, Some("AudioEditor")),
+        KeyBinding::new("delete", DeleteSelected, Some("AudioEditor")),
+        KeyBinding::new("backspace", DeleteSelected, Some("AudioEditor")),
+        KeyBinding::new("m", AddMarker, Some("AudioEditor")),
+        KeyBinding::new("ctrl-z", Undo, Some("AudioEditor")),
+        KeyBinding::new("ctrl-shift-z", Redo, Some("AudioEditor")),
+        KeyBinding::new("ctrl-y", Redo, Some("AudioEditor")),
+        KeyBinding::new("cmd-z", Undo, Some("AudioEditor")),
+        KeyBinding::new("cmd-shift-z", Redo, Some("AudioEditor")),
+        KeyBinding::new("left", StepBack, Some("AudioEditor")),
+        KeyBinding::new("right", StepForward, Some("AudioEditor")),
+        KeyBinding::new("escape", CloseOverlay, Some("AudioEditor")),
+    ]);
+    // Text boxes inside the studio windows (text overlays, export bitrate): their keys are
+    // typing / caret keys, not the editor's single-key shortcuts.
+    for ctx in ["TextArea", "TextField"] {
+        cx.bind_keys(["space", "s", "z", "m", "delete", "backspace", "left", "right"].map(|k| KeyBinding::new(k, NoAction, Some(ctx))));
+    }
+}
+
 // ---- shell ↔ GPUI glue -------------------------------------------------------------------------
 
 /// Requests that reach the GPUI thread from the shell thread, other threads and second launches.
@@ -421,6 +459,7 @@ pub fn send(cmd: UiCmd) {
     }
 }
 
+#[cfg(windows)]
 fn absolute(p: &str) -> String {
     match std::fs::canonicalize(p) {
         Ok(c) => {
@@ -431,6 +470,7 @@ fn absolute(p: &str) -> String {
     }
 }
 
+#[cfg(windows)]
 fn install_services() {
     services::set_open_hub(|| send(UiCmd::OpenHub));
     services::set_open_settings(|page| send(UiCmd::OpenSettings(page.to_owned())));
@@ -445,6 +485,7 @@ fn install_services() {
     });
 }
 
+#[cfg(windows)]
 fn install_tray() {
     tray::add_item("Open Kinora", services::open_hub);
     tray::add_item("Record screen", || send(UiCmd::Recorder { audio: false }));
@@ -474,6 +515,7 @@ pub fn tray_enabled() -> bool {
 
 /// Make the Run entry match "Start with Windows" (first run: adopt what the registry says).
 /// While "Run as administrator" is on, its logon task starts Kinora instead: no Run entry.
+#[cfg(windows)]
 fn sync_autostart() {
     if elevation::task_on() {
         instance::set_autostart(false);
@@ -490,11 +532,13 @@ fn sync_autostart() {
 /// Only one studio window exists at a time: the editors switch / reuse it (see `studio`).
 pub fn open_project(p: &str, cx: &mut App) -> bool {
     // A `.pdf` path (command line, second launch, Explorer) opens the PDF reader.
+    #[cfg(windows)]
     if kinora_pdf::is_pdf(p) {
         pdf::open_reader(p, cx);
         return true;
     }
     // An archive ("Open with → Kinora", command line) opens in the Archives tool.
+    #[cfg(windows)]
     if kinora_archive::is_archive(p) && std::path::Path::new(p).is_file() {
         tools::archives::open_archive(cx, p);
         return true;
@@ -511,6 +555,7 @@ pub fn open_project(p: &str, cx: &mut App) -> bool {
     }
 }
 
+#[cfg(windows)]
 fn handle(cmd: UiCmd, cx: &mut App) {
     match cmd {
         UiCmd::OpenHub => hub::open(cx, None),
@@ -588,10 +633,51 @@ fn handle(cmd: UiCmd, cx: &mut App) {
     }
 }
 
+#[cfg(not(windows))]
+fn handle(cmd: UiCmd, cx: &mut App) {
+    match cmd {
+        // No hub on macOS: Kinora's home is the recorder window.
+        UiCmd::OpenHub => launcher::open_recorder(cx, false),
+        UiCmd::OpenSettings(page) => settings_ui::open(cx, &page),
+        UiCmd::OpenTool(id) => match id.as_str() {
+            "settings" => settings_ui::open(cx, ""),
+            "record-start" => launcher::start_recording(cx),
+            "record-area" => launcher::pick_area_and_record(cx),
+            "record-toggle" => launcher::toggle_recording(cx),
+            "record-pause" => launcher::toggle_recording_pause(cx),
+            "audio" | "audio-studio" => launcher::open_recorder(cx, true),
+            x if x.starts_with("captions:") => editor::open_with_captions(std::path::PathBuf::from(&x["captions:".len()..]), cx),
+            _ => launcher::open_recorder(cx, false),
+        },
+        UiCmd::Recorder { audio } => launcher::open_recorder(cx, audio),
+        UiCmd::Notify { title, text, important } => {
+            #[cfg(target_os = "macos")]
+            if mac::notch_toast(&title, &text, important) {
+                return;
+            }
+            toast::show(cx, title, text, important)
+        }
+        UiCmd::OpenPath(p) => {
+            if !open_project(&p, cx) {
+                launcher::open_recorder(cx, false);
+            }
+        }
+        UiCmd::Setting(key) => on_setting(&key, cx),
+        UiCmd::HotkeyCaptured(c) => settings_ui::hotkey_captured(cx, c),
+        UiCmd::ExportSettings => settings_ui::export_settings(cx),
+        UiCmd::ImportSettings => settings_ui::import_settings(cx),
+        UiCmd::RestartElevated(_) => {}
+        UiCmd::Quit => quit_app(cx),
+    }
+}
+
 fn on_setting(key: &str, cx: &mut App) {
     match key {
+        #[cfg(windows)]
         "general.startup" => instance::set_autostart(store::get_bool(key, false) && !elevation::task_on()),
+        #[cfg(windows)]
         elevation::KEY => elevation::toggled(cx),
+        #[cfg(windows)]
         "general.tray" => {
             if tray_enabled() {
                 tray::show("Kinora")
@@ -601,6 +687,8 @@ fn on_setting(key: &str, cx: &mut App) {
         }
         _ => {}
     }
+    #[cfg(target_os = "macos")]
+    mac::on_setting(key, cx);
     if key == "general.language" || key == store::ALL {
         // The store already reloaded i18n; redraw every window in the new language.
         cx.refresh_windows();
@@ -609,6 +697,7 @@ fn on_setting(key: &str, cx: &mut App) {
 }
 
 /// The hub window closed: without a tray icon there is no way back, so quit.
+#[cfg(windows)]
 pub fn hub_closed(cx: &mut App) {
     if !tray_enabled() {
         cx.defer(quit_app);
@@ -617,7 +706,11 @@ pub fn hub_closed(cx: &mut App) {
 
 /// The recorder window was sent away: quit when nothing else can bring Kinora back.
 pub fn recorder_closed(cx: &mut App) {
-    if !tray_enabled() && !hub::is_open(cx) {
+    #[cfg(windows)]
+    let hub_open = hub::is_open(cx);
+    #[cfg(not(windows))]
+    let hub_open = false;
+    if !tray_enabled() && !hub_open {
         quit_app(cx);
     }
 }
@@ -625,6 +718,8 @@ pub fn recorder_closed(cx: &mut App) {
 /// Stop the shell (modules restore Windows) and save settings. Idempotent.
 fn shutdown_shell() {
     hotkeys::end_capture();
+    #[cfg(target_os = "macos")]
+    mac::shutdown();
     if let Some(h) = SHELL.lock().take() {
         h.stop();
     }
