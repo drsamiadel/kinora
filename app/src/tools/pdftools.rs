@@ -2,7 +2,7 @@
 //! rotate pages, images → PDF. Page counts are shown before anything is written; results open
 //! in Kinora's PDF reader (`pdf:<path>`). Logic: `kinora_files::pdftools`.
 
-use super::clean::{hrow, note, row_shell, text_col};
+use super::ui_rows::{hrow, note, row_shell, text_col};
 use super::rename::{arrow_button, caption, drop_zone, expand_dropped, page_head, panel, rtl, small, status_line, stepper, watch_signal};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{t, tf, v};

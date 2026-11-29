@@ -549,7 +549,7 @@ pub fn open_session(cx: &mut App, paths: Vec<PathBuf>, upload: Option<bool>) {
     let r = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(TitlebarOptions { title: Some(tr("Send to phone").into()), appears_transparent: true, traffic_light_position: None }),
+            titlebar: Some(TitlebarOptions { title: Some(tr("Send to phone").into()), appears_transparent: true, traffic_light_position: NATIVE_WINDOW_BUTTONS.then(|| point(px(16.), px(16.))) }),
             window_min_size: Some(size(px(380.), px(520.))),
             app_id: Some("kinora".into()),
             ..Default::default()
@@ -731,12 +731,15 @@ impl ShareWindow {
                     .min_w_0()
                     .h_full()
                     .px(px(12.))
+                    .when(NATIVE_WINDOW_BUTTONS && !rtl(), |d| d.pl(px(TITLEBAR_PAD_LEFT)))
                     .title_drag()
                     .child(img(logo()).size(px(20.)))
                     .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(t("Send to phone"))),
             )
-            .child(icon_button("sw-min", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
-            .child(icon_button("sw-close", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())))
+            .when(!NATIVE_WINDOW_BUTTONS, |d| {
+                d.child(icon_button("sw-min", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
+                    .child(icon_button("sw-close", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())))
+            })
     }
 }
 

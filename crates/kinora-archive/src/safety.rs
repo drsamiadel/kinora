@@ -218,12 +218,13 @@ mod tests {
 
     #[test]
     fn names_are_cleaned() {
-        assert_eq!(safe_relative("صور/رحلة 2024/ملف.jpg").unwrap(), PathBuf::from(r"صور\رحلة 2024\ملف.jpg"));
-        assert_eq!(safe_relative("./a//b/").unwrap(), PathBuf::from(r"a\b"));
+        let p = |parts: &[&str]| parts.iter().collect::<PathBuf>();
+        assert_eq!(safe_relative("صور/رحلة 2024/ملف.jpg").unwrap(), p(&["صور", "رحلة 2024", "ملف.jpg"]));
+        assert_eq!(safe_relative("./a//b/").unwrap(), p(&["a", "b"]));
         assert_eq!(safe_relative("what?.txt").unwrap(), PathBuf::from("what_.txt"));
-        assert_eq!(safe_relative("dir./name. ").unwrap(), PathBuf::from(r"dir\name"));
+        assert_eq!(safe_relative("dir./name. ").unwrap(), p(&["dir", "name"]));
         assert_eq!(safe_relative("con.txt").unwrap(), PathBuf::from("_con.txt"));
-        assert_eq!(safe_relative("x/NUL").unwrap(), PathBuf::from(r"x\_NUL"));
+        assert_eq!(safe_relative("x/NUL").unwrap(), p(&["x", "_NUL"]));
         assert_eq!(safe_relative("console.txt").unwrap(), PathBuf::from("console.txt"));
     }
 

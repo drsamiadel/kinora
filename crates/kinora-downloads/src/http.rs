@@ -62,6 +62,7 @@ pub fn system_proxy() -> Option<(Option<String>, Option<String>, Vec<String>)> {
     Some((http, https, bypass.split(';').map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()).collect()))
 }
 
+/// System proxy (Windows Internet settings only; none elsewhere).
 #[cfg(not(windows))]
 pub fn system_proxy() -> Option<(Option<String>, Option<String>, Vec<String>)> {
     None

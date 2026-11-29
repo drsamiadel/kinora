@@ -50,7 +50,7 @@ pub fn open(cx: &mut App, tool: Option<&str>) {
     let r = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(TitlebarOptions { title: Some("Kinora".into()), appears_transparent: true, traffic_light_position: None }),
+            titlebar: Some(TitlebarOptions { title: Some("Kinora".into()), appears_transparent: true, traffic_light_position: NATIVE_WINDOW_BUTTONS.then(|| point(px(16.), px(16.))) }),
             window_min_size: Some(size(px(820.), px(520.))),
             app_id: Some("kinora".into()),
             ..Default::default()
@@ -366,18 +366,23 @@ impl Hub {
                     v.update(cx, |n, cx| n.reveal(&path, &query, window, cx));
                 }
             }
+            #[cfg(windows)]
             Target::Snippet(trigger) => {
                 self.select(tools::snippets::INFO.id, window, cx);
                 if let Some(v) = self.views.get(tools::snippets::INFO.id).and_then(|v| v.clone().downcast::<tools::snippets::SnippetsView>().ok()) {
                     v.update(cx, |s, cx| s.reveal(&trigger, window, cx));
                 }
             }
+            #[cfg(windows)]
             Target::Clip => {
                 self.select(tools::clipboard::INFO.id, window, cx);
                 if let Some(v) = self.views.get(tools::clipboard::INFO.id).and_then(|v| v.clone().downcast::<tools::clipboard::ClipboardTool>().ok()) {
                     v.update(cx, |c, cx| c.reveal(&query, window, cx));
                 }
             }
+            // Snippets and clipboard history are Windows-only pages: nothing to jump to.
+            #[cfg(not(windows))]
+            Target::Snippet(_) | Target::Clip => {}
         }
     }
 
@@ -643,7 +648,7 @@ impl Hub {
                     .items_center()
                     .gap(px(9.))
                     .when(rtl, |d| d.pl(px(8.)).pr(px(16.)))
-                    .when(!rtl, |d| d.pl(px(16.)).pr(px(8.)))
+                    .when(!rtl, |d| d.pl(px(if NATIVE_WINDOW_BUTTONS { TITLEBAR_PAD_LEFT } else { 16. })).pr(px(8.)))
                     .title_drag()
                     .child(img(logo()).size(px(20.)))
                     .child(div().flex_1().text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child("Kinora"))
@@ -687,11 +692,13 @@ impl Hub {
                     .title_drag()
                     .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(title)),
             )
-            .child(icon_button("hub-min", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, window, _| window.minimize_window())))
-            .child(icon_button("hub-close", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, window, cx| {
-                crate::hub_closed(cx);
-                window.remove_window();
-            })))
+            .when(!NATIVE_WINDOW_BUTTONS, |d| {
+                d.child(icon_button("hub-min", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, window, _| window.minimize_window())))
+                    .child(icon_button("hub-close", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, window, cx| {
+                        crate::hub_closed(cx);
+                        window.remove_window();
+                    })))
+            })
     }
 
     // ------------------------------------------------------------ media pages

@@ -3,19 +3,25 @@
 
 use std::cmp::Ordering;
 use std::io;
+#[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
+#[cfg(windows)]
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
+#[cfg(windows)]
 use windows::core::PCWSTR;
+#[cfg(windows)]
 use windows::Win32::Foundation::{CloseHandle, ERROR_LOCK_VIOLATION, ERROR_SHARING_VIOLATION, GENERIC_READ};
+#[cfg(windows)]
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, MoveFileExW, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_SYSTEM, FILE_SHARE_MODE, MOVEFILE_COPY_ALLOWED,
     MOVE_FILE_FLAGS, OPEN_EXISTING,
 };
+#[cfg(windows)]
 use windows::Win32::UI::Shell::{
     SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOF_WANTNUKEWARNING, FO_DELETE,
     SHFILEOPSTRUCTW,
@@ -88,6 +94,7 @@ pub fn split_name(name: &str, is_dir: bool) -> (&str, &str) {
 
 /// Rename / move without ever replacing an existing target (`std::fs::rename` would replace a
 /// file). `across_drives` lets Windows copy + delete when the target is on another drive.
+#[cfg(windows)]
 pub fn rename_no_replace(from: &Path, to: &Path, across_drives: bool) -> io::Result<()> {
     let a: Vec<u16> = from.as_os_str().encode_wide().chain(Some(0)).collect();
     let b: Vec<u16> = to.as_os_str().encode_wide().chain(Some(0)).collect();
@@ -101,6 +108,7 @@ pub fn move_file(from: &Path, to: &Path) -> io::Result<()> {
 }
 /// Is the file open in another program without sharing (a download being written, a document
 /// open in Office, …)? Opens it for reading with no sharing for an instant.
+#[cfg(windows)]
 pub fn is_in_use(p: &Path) -> bool {
     let w: Vec<u16> = p.as_os_str().encode_wide().chain(Some(0)).collect();
     let r = unsafe { CreateFileW(PCWSTR(w.as_ptr()), GENERIC_READ.0, FILE_SHARE_MODE(0), None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None) };
@@ -116,12 +124,14 @@ pub fn is_in_use(p: &Path) -> bool {
 }
 
 /// Hidden or system file (`desktop.ini`, `Thumbs.db`, …).
+#[cfg(windows)]
 pub fn is_hidden_or_system(m: &std::fs::Metadata) -> bool {
     m.file_attributes() & (FILE_ATTRIBUTE_HIDDEN.0 | FILE_ATTRIBUTE_SYSTEM.0) != 0
 }
 
 /// Move paths to the Recycle Bin (no UI except Windows' warning when a drive has no Recycle
 /// Bin and the file would be deleted for good). `Ok` when every path went.
+#[cfg(windows)]
 pub fn recycle(paths: &[PathBuf]) -> Result<(), String> {
     if paths.is_empty() {
         return Ok(());
@@ -147,9 +157,71 @@ pub fn recycle(paths: &[PathBuf]) -> Result<(), String> {
 }
 
 /// Show a file selected in File Explorer.
+#[cfg(windows)]
 pub fn reveal(p: &Path) {
     let args = format!("/select,\"{}\"", p.display());
     kinora_shell_core::util::open("explorer.exe", &args, false);
+}
+
+// ---- macOS / other systems ---------------------------------------------------------------------
+
+/// Rename / move without replacing an existing target; across volumes it copies, then deletes.
+#[cfg(not(windows))]
+pub fn rename_no_replace(from: &Path, to: &Path, across_drives: bool) -> io::Result<()> {
+    if to.exists() {
+        return Err(io::Error::from(io::ErrorKind::AlreadyExists));
+    }
+    match std::fs::rename(from, to) {
+        Ok(()) => Ok(()),
+        // EXDEV: another volume.
+        Err(e) if across_drives && e.raw_os_error() == Some(18) => {
+            if from.is_dir() {
+                return Err(e);
+            }
+            std::fs::copy(from, to)?;
+            std::fs::remove_file(from)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// macOS has no mandatory file locks: a file is never "in use" the way Windows reports it.
+#[cfg(not(windows))]
+pub fn is_in_use(_p: &Path) -> bool {
+    false
+}
+
+/// Hidden in Finder (`chflags hidden`). Dot-files are filtered by name where it matters.
+#[cfg(not(windows))]
+pub fn is_hidden_or_system(m: &std::fs::Metadata) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        const UF_HIDDEN: u32 = 0x8000;
+        m.st_flags() & UF_HIDDEN != 0
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = m;
+        false
+    }
+}
+
+/// Move paths to the Trash. `Ok` when every path went.
+#[cfg(not(windows))]
+pub fn recycle(paths: &[PathBuf]) -> Result<(), String> {
+    let failed: Vec<String> = paths.iter().filter(|p| !kinora_shell_core::util::move_to_trash(p)).map(|p| file_name(p)).collect();
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("Could not move to the Trash: {}", failed.join(", ")))
+    }
+}
+
+/// Show a file selected in Finder.
+#[cfg(not(windows))]
+pub fn reveal(p: &Path) {
+    let _ = kinora_shell_core::util::reveal(p);
 }
 
 /// Open a folder (or file) with its default program.
@@ -264,6 +336,7 @@ mod tests {
         assert_eq!(fmt_size(1536), "2 KB");
     }
 
+    #[cfg(windows)]
     #[test]
     fn open_file_is_in_use() {
         let d = tempfile::tempdir().unwrap();

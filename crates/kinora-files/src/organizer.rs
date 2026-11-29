@@ -15,6 +15,7 @@
 //! is in front (`services::game_active`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+#[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,15 +25,20 @@ use std::time::{Duration, Instant, SystemTime};
 use chrono::{DateTime, Local};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use windows::core::{HRESULT, PCWSTR};
+#[cfg(windows)]
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT};
+#[cfg(windows)]
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, ReadDirectoryChangesW, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED, FILE_ACTION_RENAMED_NEW_NAME,
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OVERLAPPED, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_FILE_NAME,
     FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
     OPEN_EXISTING,
 };
+#[cfg(windows)]
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, GetOverlappedResultEx, OVERLAPPED};
+#[cfg(windows)]
 use windows::Win32::System::Threading::CreateEventW;
 
 use kinora_shell_core::{services, settings, tr, trf};
@@ -606,7 +612,9 @@ pub fn stop_watchers() {
     }
 }
 
+#[cfg(windows)]
 struct Handle(HANDLE);
+#[cfg(windows)]
 impl Drop for Handle {
     fn drop(&mut self) {
         unsafe {
@@ -616,6 +624,7 @@ impl Drop for Handle {
 }
 
 /// Names (lower case) in a `FILE_NOTIFY_INFORMATION` buffer that appeared or changed.
+#[cfg(windows)]
 fn parse_notify(buf: &[u8]) -> Vec<String> {
     let mut out = Vec::new();
     let mut off = 0usize;
@@ -640,6 +649,7 @@ fn parse_notify(buf: &[u8]) -> Vec<String> {
     out
 }
 
+#[cfg(windows)]
 fn watch_loop(folder: PathBuf, stop: Arc<AtomicBool>) {
     let w: Vec<u16> = folder.as_os_str().encode_wide().chain(Some(0)).collect();
     let dir = unsafe {
@@ -777,7 +787,92 @@ fn watch_loop(folder: PathBuf, stop: Arc<AtomicBool>) {
     }
 }
 
-#[cfg(test)]
+/// macOS / other systems: poll the folder every 2 s (names and sizes / modified times) and feed
+/// what appeared or changed to the same plan / apply logic as the Windows watcher.
+#[cfg(not(windows))]
+fn watch_loop(folder: PathBuf, stop: Arc<AtomicBool>) {
+    fn snapshot(dir: &Path) -> HashMap<String, (u64, Option<SystemTime>)> {
+        let mut m = HashMap::new();
+        if let Ok(rd) = std::fs::read_dir(dir) {
+            for e in rd.flatten() {
+                if let Ok(md) = e.metadata() {
+                    m.insert(e.file_name().to_string_lossy().to_lowercase(), (md.len(), md.modified().ok()));
+                }
+            }
+        }
+        m
+    }
+    let mut seen = snapshot(&folder);
+    let mut pending: HashSet<String> = HashSet::new();
+    let mut tries: HashMap<String, u32> = HashMap::new();
+    let mut last_change = Instant::now();
+    let mut last_clean: Option<Instant> = None;
+    while !stop.load(Ordering::SeqCst) {
+        std::thread::sleep(Duration::from_secs(2));
+        if !folder.is_dir() {
+            break;
+        }
+        let now_snap = snapshot(&folder);
+        for (k, v) in &now_snap {
+            if seen.get(k) != Some(v) {
+                pending.insert(k.clone());
+                last_change = Instant::now();
+            }
+        }
+        seen = now_snap;
+
+        let quiet = Duration::from_secs(settings::get_int(KEY_QUIET, 5).clamp(2, 120) as u64);
+        let clean_due = settings::get_bool(KEY_AUTOCLEAN, false) && last_clean.is_none_or(|t| t.elapsed() > Duration::from_secs(86_400));
+        if (pending.is_empty() && !clean_due) || last_change.elapsed() < quiet || services::game_active() {
+            continue;
+        }
+        let Some(rule) = load_config().into_iter().find(|r| fsx::same_path(&r.folder, &folder)) else { break };
+        let names = std::mem::take(&mut pending);
+        let mut p = plan(&rule, SystemTime::now(), Some(&names), clean_due);
+        if clean_due {
+            last_clean = Some(Instant::now());
+            p.recycle = plan(&rule, SystemTime::now(), None, true).recycle;
+        }
+        for (path, s) in &p.skipped {
+            if matches!(s, Skip::Recent | Skip::InUse) {
+                let k = file_name(path).to_lowercase();
+                let t = tries.entry(k.clone()).or_insert(0);
+                *t += 1;
+                if *t < 60 {
+                    pending.insert(k);
+                }
+            }
+        }
+        if p.is_empty() {
+            continue;
+        }
+        let rep = apply(&p, &journal_path(), true);
+        for b in &rep.busy {
+            pending.insert(file_name(b).to_lowercase());
+        }
+        if !pending.is_empty() {
+            last_change = Instant::now();
+        }
+        for mv in &p.moves {
+            tries.remove(&file_name(&mv.from).to_lowercase());
+        }
+        if rep.moved + rep.recycled > 0 {
+            *LAST_AUTO.lock() = Some((fsx::unix_now(), folder.clone(), rep.moved));
+            if settings::get_bool(KEY_NOTIFY, true) {
+                let place = file_name(&folder);
+                let text = match (rep.moved, rep.recycled) {
+                    (m, 0) => trf!("Moved %d files in %ls into folders.", m as i32, place),
+                    (0, r) => trf!("Moved %d old files from %ls to the Trash.", r as i32, place),
+                    (m, r) => trf!("Moved %d files in %ls into folders and %d old files to the Trash.", m as i32, place, r as i32),
+                };
+                services::notify(&tr("Downloads organized"), &text);
+            }
+        }
+    }
+}
+
+// The tests create files with Windows-only share modes and creation times.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

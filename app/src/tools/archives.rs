@@ -5,7 +5,7 @@
 //! zip bomb, password) and progress of the background jobs show in the "Jobs" panel.
 //! Logic: `kinora_archive` (one job at a time, background priority).
 
-use super::clean::{hrow, note, row_shell, text_col};
+use super::ui_rows::{hrow, note, row_shell, text_col};
 use super::rename::{caption, checkbox, drop_zone, page_head, panel, rtl, small, status_line};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{t, tf, v};

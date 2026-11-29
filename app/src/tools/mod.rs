@@ -12,39 +12,66 @@ use gpui::*;
 
 pub mod ai;
 pub mod archives;
+#[cfg(windows)]
 pub mod audio;
+#[cfg(windows)]
 pub mod automations;
+#[cfg(windows)]
 pub mod clean;
+#[cfg(windows)]
 pub mod clipboard;
 pub mod compress;
+#[cfg(windows)]
 pub mod devtools;
+#[cfg(windows)]
 pub mod diskmap;
 pub mod downloads;
+#[cfg(windows)]
 pub mod explorer_menu;
+#[cfg(windows)]
 pub mod eyecare;
+#[cfg(windows)]
 pub mod game;
+#[cfg(windows)]
 pub mod health;
 pub mod images;
+#[cfg(windows)]
 pub mod network;
 pub mod notes;
 pub mod organizer;
 pub mod pdf;
 pub mod pdftools;
 pub mod prayer;
+#[cfg(windows)]
 pub mod processes;
+#[cfg(windows)]
 pub mod profiles;
 pub mod quran;
 pub mod rename;
+#[cfg(windows)]
 pub mod screentime;
 pub mod share;
+#[cfg(windows)]
 pub mod search;
+#[cfg(windows)]
 pub mod shot;
+#[cfg(windows)]
 pub mod snippets;
+#[cfg(windows)]
 pub mod startup;
+#[cfg(windows)]
 pub mod tweaks;
+#[cfg(windows)]
 pub mod uninstall;
+#[cfg(windows)]
 pub mod wintools;
+#[cfg(windows)]
 pub mod workspaces;
+
+// Helpers shared by the pages (every platform).
+pub mod ui_input;
+pub mod ui_query;
+pub mod ui_rows;
 
 /// Sidebar metadata for a tool.
 #[derive(Clone, Copy)]
@@ -61,25 +88,42 @@ pub enum Group { Media, Performance, Cleaning, Productivity, Wellbeing, Audio, D
 pub type ViewFn = fn(&mut Window, &mut App) -> AnyView;
 
 /// Every tool, in sidebar order. Recorder and audio studio are added by the hub itself.
+/// Every tool page of this platform (the macOS build has the cross-platform ones only).
 pub fn all() -> Vec<(ToolInfo, ViewFn)> {
     vec![
+        #[cfg(windows)]
         (game::INFO, game::view),
+        #[cfg(windows)]
         (profiles::INFO, profiles::view),
+        #[cfg(windows)]
         (startup::INFO, startup::view),
+        #[cfg(windows)]
         (processes::INFO, processes::view),
+        #[cfg(windows)]
         (network::INFO, network::view),
+        #[cfg(windows)]
         (health::INFO, health::view),
+        #[cfg(windows)]
         (tweaks::INFO, tweaks::view),
+        #[cfg(windows)]
         (clean::INFO, clean::view),
+        #[cfg(windows)]
         (diskmap::INFO, diskmap::view),
+        #[cfg(windows)]
         (uninstall::INFO, uninstall::view),
+        #[cfg(windows)]
         (clipboard::INFO, clipboard::view),
+        #[cfg(windows)]
         (search::INFO, search::view),
+        #[cfg(windows)]
         (shot::INFO, shot::view),
         (share::INFO, share::view),
         (downloads::INFO, downloads::view),
+        #[cfg(windows)]
         (snippets::INFO, snippets::view),
+        #[cfg(windows)]
         (automations::INFO, automations::view),
+        #[cfg(windows)]
         (wintools::INFO, wintools::view),
         (pdf::INFO, pdf::view),
         (ai::INFO, ai::view),
@@ -87,16 +131,22 @@ pub fn all() -> Vec<(ToolInfo, ViewFn)> {
         (archives::INFO, archives::view),
         (images::INFO, images::view),
         (compress::INFO, compress::view),
+        #[cfg(windows)]
         (workspaces::INFO, workspaces::view),
+        #[cfg(windows)]
         (screentime::INFO, screentime::view),
+        #[cfg(windows)]
         (eyecare::INFO, eyecare::view),
         (rename::INFO, rename::view),
         (organizer::INFO, organizer::view),
+        #[cfg(windows)]
         (explorer_menu::INFO, explorer_menu::view),
         (quran::INFO, quran::view),
         (prayer::INFO, prayer::view),
         (notes::INFO, notes::view),
+        #[cfg(windows)]
         (audio::INFO, audio::view),
+        #[cfg(windows)]
         (devtools::INFO, devtools::view),
     ]
 }

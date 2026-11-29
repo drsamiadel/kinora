@@ -18,7 +18,6 @@
 //! | [`firewall`] | firewall state, elevated rule helper |
 //! | [`qr`] | QR code bitmap |
 //! | [`module`] | Settings page "Send to phone" |
-#![cfg(windows)]
 #![warn(missing_docs)]
 
 pub mod firewall;
@@ -63,6 +62,13 @@ pub fn upload_dir() -> PathBuf {
 }
 
 /// The user's Downloads folder.
+#[cfg(not(windows))]
+pub fn downloads() -> PathBuf {
+    kinora_shell_core::util::downloads_dir()
+}
+
+/// The user's Downloads folder.
+#[cfg(windows)]
 pub fn downloads() -> PathBuf {
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{FOLDERID_Downloads, SHGetKnownFolderPath, KF_FLAG_DEFAULT};

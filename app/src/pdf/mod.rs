@@ -61,7 +61,7 @@ pub fn open_reader(path: &str, cx: &mut App) {
     let r = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: None }),
+            titlebar: Some(TitlebarOptions { title: Some(title.into()), appears_transparent: true, traffic_light_position: crate::theme::NATIVE_WINDOW_BUTTONS.then(|| point(px(16.), px(16.))) }),
             window_min_size: Some(size(px(720.), px(480.))),
             app_id: Some("kinora".into()),
             ..Default::default()

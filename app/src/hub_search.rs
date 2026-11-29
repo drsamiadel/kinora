@@ -393,13 +393,17 @@ pub fn load_user() -> UserIndex {
             items.push(user_item(Kind::Task, t.text.clone(), String::new(), crumb, target, if t.done { 0 } else { 1 }));
         }
     }
+    #[cfg(windows)]
     let snip_t = tr("Text expander");
+    #[cfg(windows)]
     for s in kinora_snippets::store::list().iter() {
         let first = s.text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
         let crumb = format!("{snip_t} · {}", short(first, 60));
         items.push(user_item(Kind::Snippet, s.trigger.clone(), s.text.clone(), crumb, Target::Snippet(s.trigger.clone()), 0));
     }
+    #[cfg(windows)]
     let clip_t = tr("Clipboard");
+    #[cfg(windows)]
     for it in kinora_productivity::clipboard::items().iter().filter(|i| i.image.is_empty() && !i.text.trim().is_empty()).take(300) {
         let text = it.text.trim();
         let line = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim();

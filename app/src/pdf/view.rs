@@ -188,12 +188,14 @@ impl PdfReader {
             .min_w_0()
             .h_full()
             .px(px(14.))
+            .when(NATIVE_WINDOW_BUTTONS && !rtl(), |d| d.pl(px(TITLEBAR_PAD_LEFT)))
             .title_drag()
             .child(img(logo()).size(px(20.)))
             .child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(v(self.name.clone())))
             .when(n > 0, |d| d.child(div().flex_none().text_size(px(12.)).text_color(rgb(MUTED)).child(tf!("Page %d of %d", cur, n))));
         let win = hrow()
             .flex_none()
+            .when(NATIVE_WINDOW_BUTTONS, |d| d.hidden())
             .child(icon_button("pdf-wmin", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, w, _| w.minimize_window())))
             .child(icon_button("pdf-wmax", "area", 13.).window_control_area(WindowControlArea::Max).on_click(cx.listener(|_, _, w, _| titlebar::toggle_maximize(w))))
             .child(icon_button("pdf-wclose", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|_, _, w, _| w.remove_window())));

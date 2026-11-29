@@ -3,7 +3,7 @@
 //! undo, and the "organize new downloads automatically" switch (watcher threads live in
 //! `kinora_files::organizer`).
 
-use super::clean::{hrow, note, row_shell, text_col};
+use super::ui_rows::{hrow, note, row_shell, text_col};
 use super::rename::{caption, checkbox, page_head, panel, rtl, small, status_line, stepper, watch_signal, when_text};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{t, tf, v};

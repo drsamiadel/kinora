@@ -465,6 +465,11 @@ pub fn clear() {
 }
 
 /// Lower the calling thread's CPU and I/O priority (never lag a game).
+#[cfg(not(windows))]
+pub(crate) fn background_priority() {}
+
+/// Lower the calling thread's CPU and I/O priority (never lag a game).
+#[cfg(windows)]
 pub(crate) fn background_priority() {
     use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN};
     unsafe {

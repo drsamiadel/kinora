@@ -571,6 +571,8 @@ mod tests {
 
     #[test]
     fn timers_events_and_stop() {
+        // Keep the real settings and shell.log out of it.
+        std::env::set_var(crate::util::DATA_ENV, std::env::temp_dir().join(format!("kinora-rt-test-{}", std::process::id())));
         let n = Arc::new(AtomicU32::new(0));
         let n2 = n.clone();
         let h = spawn_with(move || vec![Box::new(Probe(n2)) as Box<dyn Module>]);

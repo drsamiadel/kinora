@@ -30,7 +30,6 @@
 //!
 //! Without the notch the module falls back to `services::notify` for alerts and opens the
 //! hub tool for the tasbeeh hotkey.
-#![cfg(windows)]
 
 pub mod adhkar;
 pub mod audio;
@@ -40,11 +39,18 @@ pub mod hijri;
 mod module;
 pub mod prayer;
 pub mod store;
+#[cfg(windows)]
+pub mod tz;
+#[cfg(not(windows))]
+#[path = "tz_mac.rs"]
 pub mod tz;
 
 use kinora_shell_core::{i18n, settings, Module};
+#[cfg(windows)]
 use windows::core::PCWSTR;
+#[cfg(windows)]
 use windows::Win32::Foundation::SYSTEMTIME;
+#[cfg(windows)]
 use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
 
 pub use module::{FaithModule, PAGE};
@@ -278,6 +284,21 @@ pub fn current_prayer(window: i64) -> Option<usize> {
 }
 
 /// Clock text of local minutes after midnight in the UI locale ("15:44", "3:44 PM").
+#[cfg(not(windows))]
+pub fn fmt_hm(minutes: i64) -> String {
+    if minutes < 0 {
+        return "--:--".into();
+    }
+    let m = minutes.rem_euclid(1440);
+    #[cfg(target_os = "macos")]
+    if let Some(s) = mac::short_time(m / 60, m % 60) {
+        return s;
+    }
+    format!("{:02}:{:02}", m / 60, m % 60)
+}
+
+/// Clock text of local minutes after midnight in the UI locale ("15:44", "3:44 PM").
+#[cfg(windows)]
 pub fn fmt_hm(minutes: i64) -> String {
     if minutes < 0 {
         return "--:--".into();
@@ -340,6 +361,53 @@ pub fn parse_hm(s: &str) -> Option<i64> {
     let (h, m) = s.trim().split_once(':')?;
     let (h, m) = (h.trim().parse::<i64>().ok()?, m.trim().parse::<i64>().ok()?);
     ((0..24).contains(&h) && (0..60).contains(&m)).then_some(h * 60 + m)
+}
+
+/// macOS: the user's clock format and Umm al-Qura dates from Foundation.
+#[cfg(target_os = "macos")]
+pub(crate) mod mac {
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject};
+    use objc2::msg_send;
+    use objc2_foundation::NSString;
+
+    fn cls(n: &std::ffi::CStr) -> Option<&'static AnyClass> {
+        AnyClass::get(n)
+    }
+
+    fn utc() -> Option<Retained<AnyObject>> {
+        unsafe { msg_send![cls(c"NSTimeZone")?, timeZoneWithName: &*NSString::from_str("UTC")] }
+    }
+
+    /// "15:44" / "3:44 PM" / "٣:٤٤ م" as macOS shows short times for the user's locale.
+    pub fn short_time(h: i64, m: i64) -> Option<String> {
+        unsafe {
+            let f: Retained<AnyObject> = msg_send![cls(c"NSDateFormatter")?, new];
+            let _: () = msg_send![&*f, setDateStyle: 0usize];
+            let _: () = msg_send![&*f, setTimeStyle: 1usize]; // short
+            let tz = utc()?;
+            let _: () = msg_send![&*f, setTimeZone: &*tz];
+            let date: Retained<AnyObject> = msg_send![cls(c"NSDate")?, dateWithTimeIntervalSince1970: (h * 3600 + m * 60) as f64];
+            let s: Option<Retained<NSString>> = msg_send![&*f, stringFromDate: &*date];
+            s.map(|s| s.to_string())
+        }
+    }
+
+    /// Umm al-Qura (year, month, day) of noon UTC on `days` since 1970-01-01.
+    pub fn umm_al_qura(days: i64) -> Option<(i32, u32, u32)> {
+        unsafe {
+            let ident = NSString::from_str("islamic-umalqura");
+            let cal: Option<Retained<AnyObject>> = msg_send![cls(c"NSCalendar")?, calendarWithIdentifier: &*ident];
+            let cal = cal?;
+            let tz = utc()?;
+            let _: () = msg_send![&*cal, setTimeZone: &*tz];
+            let date: Retained<AnyObject> = msg_send![cls(c"NSDate")?, dateWithTimeIntervalSince1970: (days * 86_400 + 43_200) as f64];
+            let y: isize = msg_send![&*cal, component: 4usize, fromDate: &*date];
+            let mo: isize = msg_send![&*cal, component: 8usize, fromDate: &*date];
+            let d: isize = msg_send![&*cal, component: 16usize, fromDate: &*date];
+            (y > 0 && (1..=12).contains(&mo) && (1..=30).contains(&d)).then_some((y as i32, mo as u32, d as u32))
+        }
+    }
 }
 
 #[cfg(test)]

@@ -4,8 +4,11 @@
 //! day adjustment (`faith.hijriAdj`) moves the Gregorian date before converting, so month starts
 //! shift the way a local moon sighting does.
 
+#[cfg(windows)]
 use windows::Foundation::DateTime;
+#[cfg(windows)]
 use windows::Globalization::{Calendar, CalendarIdentifiers};
+#[cfg(windows)]
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 
 use crate::prayer::days_from_civil;
@@ -49,8 +52,10 @@ impl Hijri {
     }
 }
 
+#[cfg(windows)]
 const FILETIME_EPOCH_DAYS: i64 = 134_774; // 1601-01-01 → 1970-01-01
 
+#[cfg(windows)]
 fn winrt(days: i64) -> windows::core::Result<Hijri> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -82,7 +87,12 @@ pub fn tabular(days: i64) -> Hijri {
 /// Hijri (Umm al-Qura) date of a Gregorian date, after moving it by `adjust` days.
 pub fn from_gregorian(y: i32, m: u32, d: u32, adjust: i32) -> Hijri {
     let days = days_from_civil(y, m, d) + adjust as i64;
-    winrt(days).unwrap_or_else(|_| tabular(days))
+    #[cfg(windows)]
+    return winrt(days).unwrap_or_else(|_| tabular(days));
+    #[cfg(target_os = "macos")]
+    return crate::mac::umm_al_qura(days).map(|(year, month, day)| Hijri { year, month, day }).unwrap_or_else(|| tabular(days));
+    #[cfg(not(any(windows, target_os = "macos")))]
+    return tabular(days);
 }
 
 /// With the user's adjustment (`faith.hijriAdj`, clamped to ±2).

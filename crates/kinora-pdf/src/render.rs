@@ -103,7 +103,9 @@ impl Renderer {
             crate::background_thread();
             #[cfg(windows)]
             win::worker(&path, &s);
-            #[cfg(not(windows))]
+            #[cfg(target_os = "macos")]
+            mac::worker(&path, &s);
+            #[cfg(not(any(windows, target_os = "macos")))]
             {
                 let _ = path;
                 *s.info.lock() = Some(DocInfo { error: Some("not supported".into()), ..Default::default() });
@@ -228,6 +230,10 @@ pub fn dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
     // the same place (offset 40 of the header).
     Some(out)
 }
+
+#[cfg(target_os = "macos")]
+#[path = "render_mac.rs"]
+mod mac;
 
 #[cfg(windows)]
 mod win {

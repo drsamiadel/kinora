@@ -5,7 +5,7 @@
 //! The editor uses the app-wide editing model and drawing of [`crate::text_edit`] (selection,
 //! Ctrl+A / C / X / V, word moves; Arabic lines drawn in visual order).
 
-use super::game::{hrow, muted, rtl, Input, InputEvent};
+use super::ui_input::{hrow, muted, rtl, Input, InputEvent};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{self, t, v};
 use crate::text_edit::{self, Buffer, KeyResult};

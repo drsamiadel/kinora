@@ -52,7 +52,6 @@
 //! the shell thread and forwards to [`player()`]. `services::open_tool` ids `"quran-play"`,
 //! `"quran-pause"`, `"quran-toggle"`, `"quran-next"`, `"quran-prev"` map to
 //! [`handle_open_tool`] (returns false for other ids).
-#![cfg(windows)]
 
 pub mod api;
 pub mod audio;
@@ -62,7 +61,15 @@ pub mod models;
 mod module;
 pub mod player;
 pub mod playlist;
+#[cfg(windows)]
 pub mod render;
+#[cfg(not(windows))]
+#[path = "render_mac.rs"]
+pub mod render;
+#[cfg(windows)]
+pub mod smtc;
+#[cfg(not(windows))]
+#[path = "smtc_other.rs"]
 pub mod smtc;
 
 pub use models::{Edition, Surah, SurahEdition};
@@ -223,6 +230,11 @@ pub fn modules() -> Vec<Box<dyn Module>> {
 }
 
 /// Lower the calling worker thread to background priority (I/O and CPU).
+#[cfg(not(windows))]
+pub(crate) fn background_thread() {}
+
+/// Lower the calling worker thread to background priority (I/O and CPU).
+#[cfg(windows)]
 pub(crate) fn background_thread() {
     use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN};
     unsafe {

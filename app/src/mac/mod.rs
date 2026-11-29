@@ -1,6 +1,8 @@
-//! Kinora on macOS: the recorder, studio editors and Settings (shared with Windows), the shell
-//! thread (portable runtime), an app menu, and the notch built into the MacBook's own notch
-//! ([`notch`]). The Windows PC toolkit (hub, cleaner, tweaks…) is not part of the Mac build.
+//! Kinora on macOS: the hub with the cross-platform tools (Quran, prayer times, notes, PDF reader,
+//! AI, archives, file tools, downloads, send to phone), the recorder, studio editors and Settings
+//! (shared with Windows), the shell thread (portable runtime), an app menu, and the notch built
+//! into the MacBook's own notch ([`notch`]). Windows-only tools (cleaner, tweaks, Game Mode…) are
+//! not part of the Mac build.
 
 mod media;
 mod native;
@@ -11,7 +13,7 @@ use futures::StreamExt;
 use gpui::*;
 use kinora_shell_core::{runtime, services, settings as store};
 
-actions!(kinora_mac, [MenuRecord, MenuAudio, MenuSettings, MenuNotch, MenuOpenNotch, MenuQuit, MenuHide]);
+actions!(kinora_mac, [MenuHub, MenuRecord, MenuAudio, MenuSettings, MenuNotch, MenuOpenNotch, MenuQuit, MenuHide]);
 
 /// Notch settings keys used on macOS (the Windows notch has many more).
 fn register_notch_page() {
@@ -52,27 +54,52 @@ pub fn main() {
         let s = s.trim();
         (!s.is_empty()).then(|| std::path::PathBuf::from(s))
     });
-    // The shell thread: no Windows modules here, but the runtime carries events (the recorder's
-    // `"kinora.recording"`), settings changes and timers for the shared crates.
-    let shell = runtime::spawn_with(Vec::new);
+    // The shell thread (portable runtime): events (the recorder's `"kinora.recording"`),
+    // settings changes and timers for the shared crates.
+    // The modules of the cross-platform tools: settings pages, prayer alerts, the Quran and
+    // Listen players, downloads, the file organizer's watcher, notes.
+    let shell = runtime::spawn_with(|| {
+        let mut m = kinora_quran::modules();
+        m.extend(kinora_faith::modules());
+        m.extend(kinora_notes::modules());
+        m.extend(kinora_pdf::modules());
+        m.extend(kinora_files::modules());
+        m.extend(kinora_share::modules());
+        m.extend(kinora_downloads::modules());
+        m.extend(kinora_listen::modules());
+        m
+    });
     *crate::SHELL.lock() = Some(shell);
     runtime::post(|| {
         let _ = runtime::on("kinora.recording", |p| {
             notch::send(notch::NotchMsg::Rec(p.to_owned()));
         });
+        // The Quran player's live ayah / play state, and prayer-time alerts, shown in the notch.
+        for ev in ["quran.ayah", "quran.state"] {
+            let _ = runtime::on(ev, |p| {
+                notch::send(notch::NotchMsg::Quran(p.to_owned()));
+            });
+        }
+        for ev in ["faith.prayer", "faith.pre", "faith.adhkar"] {
+            let _ = runtime::on(ev, move |p| {
+                notch::send(notch::NotchMsg::Faith(ev, p.to_owned()));
+            });
+        }
     });
 
     let app = Application::new().with_assets(crate::Assets);
-    // Dock icon clicked with no window showing: bring the recorder back.
-    app.on_reopen(|cx| launcher::open_recorder(cx, false));
+    // Dock icon clicked: show the hub (Kinora's home).
+    app.on_reopen(|cx| crate::hub::open(cx, None));
     app.run(move |cx: &mut App| {
         crate::bind_app_keys(cx);
         cx.bind_keys([
             KeyBinding::new("cmd-q", MenuQuit, None),
+            KeyBinding::new("cmd-o", MenuHub, None),
             KeyBinding::new("cmd-,", MenuSettings, None),
             KeyBinding::new("cmd-h", MenuHide, None),
             KeyBinding::new("ctrl-alt-n", MenuOpenNotch, None),
         ]);
+        cx.on_action(|_: &MenuHub, cx| crate::hub::open(cx, None));
         cx.on_action(|_: &MenuRecord, cx| launcher::open_recorder(cx, false));
         cx.on_action(|_: &MenuAudio, cx| launcher::open_recorder(cx, true));
         cx.on_action(|_: &MenuSettings, cx| settings_ui::open(cx, ""));
@@ -90,6 +117,7 @@ pub fn main() {
             Menu {
                 name: "Kinora".into(),
                 items: vec![
+                    MenuItem::action("Open Kinora", MenuHub),
                     MenuItem::action("Settings…", MenuSettings),
                     MenuItem::separator(),
                     MenuItem::action("Hide Kinora", MenuHide),
@@ -117,9 +145,13 @@ pub fn main() {
         })
         .detach();
 
-        // The recorder window always exists (it owns the recording hotkeys).
+        // The recorder window always exists (it owns the recording hotkeys); it starts hidden and
+        // the hub is Kinora's home, as on Windows.
+        launcher::open_launcher(cx, false);
         let opened = open_path.as_deref().is_some_and(|p| crate::open_project(p, cx));
-        launcher::open_launcher(cx, !startup && !opened);
+        if !startup && !opened {
+            crate::hub::open(cx, None);
+        }
         notch::open(cx);
 
         let mut rx = ui_rx;

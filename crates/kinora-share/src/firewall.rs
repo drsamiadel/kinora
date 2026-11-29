@@ -113,6 +113,31 @@ pub fn valid_guid(s: &str) -> bool {
 
 #[cfg(windows)]
 pub use win::{has_our_rule, request, request_private, request_public, state};
+#[cfg(not(windows))]
+pub use other::{has_our_rule, request, request_private, request_public, state};
+
+/// macOS / other systems: there is no rule to add. macOS's own firewall (when it is on) asks the
+/// user once, the first time Kinora listens for connections.
+#[cfg(not(windows))]
+mod other {
+    use super::FwState;
+    const MSG: &str = "Not needed on this system: if the Mac's firewall is on, macOS asks once whether Kinora may accept connections.";
+    pub fn state(_public: bool) -> Option<FwState> {
+        None
+    }
+    pub fn has_our_rule() -> bool {
+        false
+    }
+    pub fn request(_add: bool) -> Result<(), String> {
+        Err(MSG.into())
+    }
+    pub fn request_public() -> Result<(), String> {
+        Err(MSG.into())
+    }
+    pub fn request_private(_guid: &str) -> Result<(), String> {
+        Err(MSG.into())
+    }
+}
 
 #[cfg(windows)]
 mod win {

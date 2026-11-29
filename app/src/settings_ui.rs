@@ -189,8 +189,9 @@ pub fn register_general() {
                 .visible_if(|| cfg!(windows) && !elevation::task_on()),
             settings::note("Kinora starts with Windows as administrator (Task Scheduler task \"Kinora (administrator)\"). Turn off Run as administrator to use the normal startup entry again.")
                 .visible_if(elevation::task_on),
-            settings::toggle("general.tray", if cfg!(windows) { "Show icon in the notification area" } else { "Show icon in the menu bar" }, true)
-                .hint("Closing the Kinora window keeps it running there."),
+            settings::toggle("general.tray", "Show icon in the notification area", true)
+                .hint("Closing the Kinora window keeps it running there.")
+                .visible_if(|| cfg!(windows)),
             settings::toggle("general.notify", "Show notifications", true).hint("Important alerts are always shown, never over a full-screen game."),
             settings::header("Output folders"),
             settings::folder("general.videoFolder", "Videos", &kinora_project::default_recordings_root().display().to_string())

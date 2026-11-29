@@ -49,8 +49,9 @@ pub fn to_local(t: SystemTime) -> Option<Local> {
     }
     #[cfg(not(windows))]
     {
-        let _ = t;
-        None
+        use chrono::{Datelike, Timelike};
+        let d: chrono::DateTime<chrono::Local> = t.into();
+        Some(Local { year: d.year() as u16, month: d.month() as u8, day: d.day() as u8, hour: d.hour() as u8, minute: d.minute() as u8, second: d.second() as u8 })
     }
 }
 
@@ -69,8 +70,11 @@ pub fn from_local(l: Local) -> Option<SystemTime> {
     }
     #[cfg(not(windows))]
     {
-        let _ = l;
-        None
+        use chrono::TimeZone;
+        let naive = chrono::NaiveDate::from_ymd_opt(l.year as i32, l.month as u32, l.day as u32)?.and_hms_opt(l.hour as u32, l.minute as u32, l.second as u32)?;
+        // A wall-clock time skipped by a DST change has no instant; the earliest of two wins.
+        let t = chrono::Local.from_local_datetime(&naive).earliest()?;
+        Some(SystemTime::from(t))
     }
 }
 

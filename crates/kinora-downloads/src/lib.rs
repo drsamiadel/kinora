@@ -18,7 +18,6 @@
 //! The GPUI page lives in `app/src/tools/downloads.rs`; it talks to [`engine()`] and waits on
 //! [`SIGNAL`]. Nothing here blocks the caller: network, disk and yt-dlp run on the engine's
 //! own low-priority threads.
-#![cfg(windows)]
 #![warn(missing_docs)]
 
 pub mod checksum;
@@ -79,6 +78,13 @@ pub mod keys {
 }
 
 /// The user's Downloads folder (known folder, else `%USERPROFILE%\Downloads`).
+#[cfg(not(windows))]
+pub fn default_download_dir() -> PathBuf {
+    kinora_shell_core::util::downloads_dir()
+}
+
+/// The user's Downloads folder (known folder, else `%USERPROFILE%\Downloads`).
+#[cfg(windows)]
 pub fn default_download_dir() -> PathBuf {
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{FOLDERID_Downloads, SHGetKnownFolderPath, KF_FLAG_DEFAULT};

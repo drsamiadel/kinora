@@ -13,7 +13,6 @@
 //! Nothing here deletes a file for good: renames and organizer moves are journaled in
 //! `data_dir()` and can be undone, cleaned files go to the Recycle Bin, image / PDF tools always
 //! write new files next to (or away from) the originals.
-#![cfg(windows)]
 #![warn(missing_docs)]
 
 pub mod fsx;

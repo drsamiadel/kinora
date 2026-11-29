@@ -34,7 +34,9 @@ pub const DRM_ERROR: &str = "Protected (DRM) videos can't be downloaded.";
 /// Releases page (fallback when winget is missing).
 pub const RELEASES_URL: &str = "https://github.com/yt-dlp/yt-dlp/releases";
 
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+#[cfg(windows)]
 const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 
 // ---- finding / installing yt-dlp ---------------------------------------------------------
@@ -105,7 +107,9 @@ pub fn start_ytdlp_install() -> bool {
         kinora_project::tools::clear_cache();
         Command::new("cmd.exe").arg("/d").arg("/c").raw_arg(ytdlp_install_command()).creation_flags(CREATE_NEW_CONSOLE).spawn().is_ok()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    return kinora_project::tools::start_brew_install("yt-dlp");
+    #[cfg(not(any(windows, target_os = "macos")))]
     false
 }
 
