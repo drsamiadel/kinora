@@ -38,3 +38,13 @@ windows = { version = "0.62", features = [
 
 [target.'cfg(target_os = "macos")'.dependencies]
 nokhwa = { version = "0.10", default-features = false, features = ["input-avfoundation"] }
+objc2 = "0.6"
+block2 = "0.6"
+dispatch2 = "0.3"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSURL", "NSError", "NSValue", "NSGeometry", "NSData", "NSDictionary", "NSObject", "NSRunLoop", "NSDate", "NSThread", "block2"] }
+objc2-app-kit = { version = "0.3", features = ["NSCursor", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphics", "NSPasteboard", "NSRunningApplication", "NSWorkspace", "NSWindow", "NSView", "NSResponder", "NSEvent", "NSApplication", "NSScreen", "objc2-core-foundation"] }
+objc2-screen-capture-kit = { version = "0.3", features = ["SCStream", "SCShareableContent", "SCError", "block2", "dispatch2", "objc2-core-media", "objc2-core-graphics", "objc2-core-foundation"] }
+objc2-core-media = { version = "0.3", features = ["CMSampleBuffer", "CMTime", "CMFormatDescription", "CMAttachment", "objc2-core-video"] }
+objc2-core-video = { version = "0.3", features = ["CVPixelBuffer", "CVImageBuffer", "CVBuffer", "CVReturn"] }
+objc2-core-graphics = { version = "0.3", features = ["CGDirectDisplay", "CGDisplayConfiguration", "CGWindow", "CGEvent", "CGEventTypes", "CGEventSource", "CGRemoteOperation", "CGError", "CGGeometry"] }
+objc2-core-foundation = { version = "0.3", features = ["CFArray", "CFDictionary", "CFNumber", "CFString", "CFRunLoop", "CFMachPort", "CFBase", "CFCGTypes"] }

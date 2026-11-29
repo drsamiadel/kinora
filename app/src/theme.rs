@@ -136,6 +136,11 @@ pub fn field_shell(focused: bool) -> Div {
         .overflow_hidden()
 }
 
+/// macOS draws its own window buttons (traffic lights): skip ours and leave room for them.
+pub const NATIVE_WINDOW_BUTTONS: bool = cfg!(target_os = "macos");
+/// Left padding of a custom title bar.
+pub const TITLEBAR_PAD_LEFT: f32 = if NATIVE_WINDOW_BUTTONS { 80. } else { 14. };
+
 pub fn ui_font() -> &'static str {
     if cfg!(windows) {
         "Segoe UI"
@@ -391,11 +396,12 @@ pub fn no_dwm_transitions(hwnd: isize) {
     let _ = hwnd;
 }
 
-/// Native window handle (HWND on Windows) of a GPUI window, for OS tweaks.
+/// Native window handle (HWND on Windows, NSView on macOS) of a GPUI window, for OS tweaks.
 pub fn native_handle(window: &Window) -> Option<isize> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     match HasWindowHandle::window_handle(window).ok()?.as_raw() {
         RawWindowHandle::Win32(h) => Some(h.hwnd.get()),
+        RawWindowHandle::AppKit(h) => Some(h.ns_view.as_ptr() as isize),
         _ => None,
     }
 }

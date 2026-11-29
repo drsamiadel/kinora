@@ -956,13 +956,15 @@ pub fn tool_command(name: &str) -> std::process::Command {
 pub fn h264_encoder() -> &'static (String, Vec<String>) {
     static ENC: std::sync::OnceLock<(String, Vec<String>)> = std::sync::OnceLock::new();
     ENC.get_or_init(|| {
-        let candidates: [(&str, &[&str]); 4] = [
+        let candidates: [(&str, &[&str]); 5] = [
+            ("h264_videotoolbox", &["-q:v", "65", "-realtime", "1", "-allow_sw", "1"]),
             ("h264_nvenc", &["-preset", "p4", "-rc", "vbr", "-cq", "19", "-b:v", "0"]),
             ("h264_qsv", &["-preset", "fast", "-global_quality", "20"]),
             ("h264_amf", &["-quality", "speed", "-rc", "cqp", "-qp_i", "19", "-qp_p", "21"]),
             ("h264_mf", &["-quality", "100", "-rate_control", "quality"]),
         ];
-        for (codec, args) in candidates {
+        // VideoToolbox exists only on macOS: skip its probe elsewhere.
+        for (codec, args) in candidates.into_iter().filter(|(c, _)| cfg!(target_os = "macos") || *c != "h264_videotoolbox") {
             let ok = tool_command("ffmpeg")
                 .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=640x360:d=0.2", "-c:v", codec])
                 .args(args)

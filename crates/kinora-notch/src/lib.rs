@@ -47,42 +47,78 @@
 //! day and tasbeeh from `kinora-faith`, see [`faith`]), `"notes.quick"` (open the quick-note box,
 //! see [`note`]),
 //! plus the core `"theme"`, `"display"`, `"workarea"`, `"power"`.
-#![cfg(windows)]
+// On macOS only the platform-neutral parts build (shared recording preferences, task / time
+// parsing, alarms, surah names); the Mac notch window lives in the app (GPUI).
 
+#[cfg(windows)]
 mod actions;
+#[cfg(windows)]
 mod agent;
+#[cfg(windows)]
 mod alarm;
+#[cfg(windows)]
 mod alarm_sound;
+#[cfg(windows)]
 mod assistant;
 pub mod alarms;
+#[cfg(windows)]
 mod audio;
+#[cfg(windows)]
 mod campreview;
+#[cfg(windows)]
 mod downloads;
+#[cfg(windows)]
 mod export;
+#[cfg(windows)]
 mod faith;
+#[cfg(windows)]
 mod focus;
+#[cfg(windows)]
 mod hints;
+#[cfg(windows)]
 mod island;
+#[cfg(windows)]
 mod home;
+#[cfg(windows)]
 mod listen;
 pub mod logic;
+#[cfg(windows)]
 mod media;
+#[cfg(windows)]
 mod note;
+#[cfg(windows)]
 mod privacy;
+#[cfg(windows)]
 mod ptrhook;
+#[cfg(windows)]
 mod quran;
+#[cfg(windows)]
 mod rec;
+#[cfg(windows)]
 mod record;
 pub mod recprefs;
+#[cfg(windows)]
 mod shelf;
 pub mod surahs;
+#[cfg(windows)]
 mod sys;
+#[cfg(windows)]
 mod sysinfo;
+#[cfg(windows)]
 mod tasks;
+#[cfg(windows)]
 mod timer;
+#[cfg(windows)]
 mod toast;
+#[cfg(windows)]
 mod view;
 
+#[cfg(windows)]
+pub use shell_module::modules;
+
+#[cfg(windows)]
+mod shell_module {
+use super::*;
 use kinora_shell_core::runtime::{self, ListenerId};
 use kinora_shell_core::{hotkeys, services, settings, shell, Module};
 
@@ -375,4 +411,6 @@ impl Module for NotchModule {
             });
         }
     }
+}
+
 }

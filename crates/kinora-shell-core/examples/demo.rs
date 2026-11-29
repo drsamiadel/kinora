@@ -5,6 +5,16 @@
 //! `cargo run -p kinora-shell-core --example demo`
 //! (set `KINORA_DATA` to a scratch folder to keep your real settings untouched)
 
+#[cfg(not(windows))]
+pub fn main() {
+    eprintln!("the demo draws a Direct2D surface: Windows only");
+}
+
+#[cfg(windows)]
+use win::main;
+
+#[cfg(windows)]
+mod win {
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -118,4 +128,6 @@ fn main() {
     let shell = runtime::spawn_with(|| vec![Box::new(Demo::default()) as Box<dyn Module>]);
     shell.wait();
     println!("shell stopped");
+}
+
 }

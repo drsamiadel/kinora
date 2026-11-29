@@ -8,7 +8,28 @@
 //! Also home of [`TextField`], the single-line text box (shared editing model of
 //! [`crate::text_edit`], IME-aware through `EntityInputHandler`) used here, by the hub and tools.
 
+#[cfg(windows)]
 use crate::elevation;
+#[cfg(windows)]
+use kinora_shell_core::watchdog;
+
+/// macOS: no administrator mode and no crash watchdog; the keys stay so settings files from a
+/// Windows PC import cleanly (and are skipped the same way).
+#[cfg(not(windows))]
+mod elevation {
+    pub const KEY: &str = "general.runAsAdmin";
+    pub const STATE_KEY: &str = "general.adminTask";
+    pub fn task_on() -> bool {
+        false
+    }
+    pub fn elevated() -> bool {
+        false
+    }
+}
+#[cfg(not(windows))]
+mod watchdog {
+    pub const KEY: &str = "watchdog.restore";
+}
 use crate::theme::*;
 use crate::titlebar::TitleDrag;
 use crate::UiCmd;
@@ -18,7 +39,7 @@ use kinora_shell_core::hotkeys::{self, Combo};
 use kinora_shell_core::settings::{self, Item, Kind, Page};
 use crate::rtl_text::{self, t, tf, tpara};
 use crate::text_edit::{self, Buffer, KeyResult};
-use kinora_shell_core::{i18n, services, tr, trf, util, watchdog};
+use kinora_shell_core::{i18n, services, tr, trf, util};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -165,10 +186,10 @@ pub fn register_general() {
             settings::header("Startup"),
             settings::toggle("general.startup", "Start with Windows", false)
                 .hint("Kinora starts hidden in the notification area.")
-                .visible_if(|| !elevation::task_on()),
+                .visible_if(|| cfg!(windows) && !elevation::task_on()),
             settings::note("Kinora starts with Windows as administrator (Task Scheduler task \"Kinora (administrator)\"). Turn off Run as administrator to use the normal startup entry again.")
                 .visible_if(elevation::task_on),
-            settings::toggle("general.tray", "Show icon in the notification area", true)
+            settings::toggle("general.tray", if cfg!(windows) { "Show icon in the notification area" } else { "Show icon in the menu bar" }, true)
                 .hint("Closing the Kinora window keeps it running there."),
             settings::toggle("general.notify", "Show notifications", true).hint("Important alerts are always shown, never over a full-screen game."),
             settings::header("Output folders"),
@@ -177,23 +198,24 @@ pub fn register_general() {
             settings::folder(
                 "general.imageFolder",
                 "Images",
-                &std::env::var_os("USERPROFILE")
+                &std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
                     .map(|p| std::path::PathBuf::from(p).join("Pictures").join("Kinora Screenshots").display().to_string())
                     .unwrap_or_default(),
             )
             .hint("Screenshots are saved here unless Screenshots has its own folder."),
-            settings::header("Administrator"),
+            settings::header("Administrator").visible_if(|| cfg!(windows)),
             settings::note(if elevation::elevated() {
                 "Kinora is running as administrator."
             } else {
                 "Kinora is running without administrator rights."
-            }),
-            settings::toggle(elevation::KEY, "Run as administrator", false).hint(
+            })
+            .visible_if(|| cfg!(windows)),
+            settings::toggle(elevation::KEY, "Run as administrator", false).visible_if(|| cfg!(windows)).hint(
                 "Starts Kinora as administrator when you sign in (a Task Scheduler task, so Windows does not ask every time). Needed for the FPS counter in Game Mode and some tools. While Kinora runs as administrator, Windows does not let you drag files from normal apps (File Explorer, browsers) into Kinora windows.",
             ),
             settings::button("Restart as administrator", || crate::send(UiCmd::RestartElevated("settings")))
                 .hint("Windows asks for permission once. Kinora closes and opens again as administrator; if you say no, it keeps running as it is.")
-                .visible_if(|| !elevation::elevated()),
+                .visible_if(|| cfg!(windows) && !elevation::elevated()),
             settings::header("Settings file"),
             settings::button("Open data folder", || {
                 util::open(&util::data_dir().display().to_string(), "", false);
@@ -203,7 +225,11 @@ pub fn register_general() {
             settings::button("Import settings…", || crate::send(UiCmd::ImportSettings)),
             settings::header("Kinora"),
             settings::live_note("Version", || {
-                kinora_shell_core::trf!("Kinora %s — everything Kinora changes in Windows goes back to normal when you quit.", env!("CARGO_PKG_VERSION"))
+                if cfg!(windows) {
+                    kinora_shell_core::trf!("Kinora %s — everything Kinora changes in Windows goes back to normal when you quit.", env!("CARGO_PKG_VERSION"))
+                } else {
+                    kinora_shell_core::trf!("Kinora %s for macOS.", env!("CARGO_PKG_VERSION"))
+                }
             }),
             settings::button("Quit Kinora", || crate::send(UiCmd::Quit)),
         ]
@@ -215,7 +241,7 @@ pub fn register_general() {
 
 /// Export settings (without crash-restore entries) to a JSON file the user picks.
 pub fn export_settings(cx: &mut App) {
-    let dir = std::env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join("Documents")).unwrap_or_else(util::data_dir);
+    let dir = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(|p| std::path::PathBuf::from(p).join("Documents")).unwrap_or_else(util::data_dir);
     let rx = cx.prompt_for_new_path(&dir, Some("kinora-settings.json"));
     cx.spawn(async move |_| {
         let Ok(Ok(Some(path))) = rx.await else { return };
@@ -286,7 +312,7 @@ pub fn open(cx: &mut App, page: &str) {
     let r = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(TitlebarOptions { title: Some(tr("Kinora Settings").into()), appears_transparent: true, traffic_light_position: None }),
+            titlebar: Some(TitlebarOptions { title: Some(tr("Kinora Settings").into()), appears_transparent: true, traffic_light_position: NATIVE_WINDOW_BUTTONS.then(|| point(px(16.), px(16.))) }),
             window_min_size: Some(size(px(720.), px(480.))),
             app_id: Some("kinora".into()),
             ..Default::default()
@@ -306,6 +332,15 @@ pub fn open(cx: &mut App, page: &str) {
             cx.set_global(SettingsWindow(h));
         }
         Err(e) => log::error!("open settings: {e:#}"),
+    }
+}
+
+/// Stable id of a settings item (its key, or `label:<English label>` for keyless items).
+pub fn item_id(item: &settings::Item) -> String {
+    if item.key.is_empty() {
+        format!("label:{}", item.label)
+    } else {
+        item.key.clone()
     }
 }
 
@@ -944,7 +979,7 @@ impl SettingsView {
         };
         // Logical text: the label and hint wrap (Arabic lines are reordered after wrapping).
         let label = tr(&item.label);
-        let lit = self.highlight.as_ref().is_some_and(|(id, _)| *id == crate::hub_search::item_id(item));
+        let lit = self.highlight.as_ref().is_some_and(|(id, _)| *id == item_id(item));
         let hl = self.hl_bounds.clone();
         let row = div()
             .relative()
@@ -1185,14 +1220,17 @@ impl SettingsView {
                     .when(rtl, |d| d.flex_row_reverse())
                     .items_center()
                     .px(px(20.))
+                    .when(NATIVE_WINDOW_BUTTONS && !rtl, |d| d.pl(px(TITLEBAR_PAD_LEFT)))
                     .title_drag()
                     .child(div().whitespace_nowrap().overflow_hidden().text_ellipsis().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(title)),
             )
-            .child(icon_button("set-min", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, window, _| window.minimize_window())))
-            .child(icon_button("set-close", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|this, _, window, cx| {
-                this.cancel_capture(cx);
-                window.remove_window();
-            })))
+            .when(!NATIVE_WINDOW_BUTTONS, |d| {
+                d.child(icon_button("set-min", "minus", 14.).window_control_area(WindowControlArea::Min).on_click(cx.listener(|_, _, window, _| window.minimize_window())))
+                    .child(icon_button("set-close", "x", 14.).window_control_area(WindowControlArea::Close).on_click(cx.listener(|this, _, window, cx| {
+                        this.cancel_capture(cx);
+                        window.remove_window();
+                    })))
+            })
     }
 }
 

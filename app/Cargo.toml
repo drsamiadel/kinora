@@ -10,7 +10,7 @@ name = "kinora"
 path = "src/main.rs"
 
 [dependencies]
-gpui = "0.2.2"
+gpui = { version = "0.2.2", features = ["runtime_shaders"] }
 kinora-project = { path = "../crates/kinora-project" }
 kinora-motion = { path = "../crates/kinora-motion" }
 kinora-capture = { path = "../crates/kinora-capture" }
@@ -64,3 +64,9 @@ unicode-bidi = "0.3"
 
 [build-dependencies]
 winresource = "0.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The notch window (pinned over the hardware notch), cursor polling, running-app checks.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSGeometry", "NSArray", "NSDictionary", "NSValue", "NSObject"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

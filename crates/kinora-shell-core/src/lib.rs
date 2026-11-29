@@ -45,23 +45,43 @@
 //! // ... later, at app exit:
 //! shell.stop();
 //! ```
-#![cfg(windows)]
 #![warn(missing_docs)]
 
+// Windows-only parts: the Direct2D overlay surfaces, the low-level hotkey hook, the window
+// tracker, the notification-area icon and the crash watchdog.
+#[cfg(windows)]
 pub mod gfx;
+#[cfg(windows)]
 pub mod hotkeys;
+#[cfg(not(windows))]
+#[path = "hotkeys_portable.rs"]
+pub mod hotkeys;
+#[cfg(windows)]
+pub mod shell;
+#[cfg(windows)]
+pub mod tray;
+#[cfg(windows)]
+pub mod watchdog;
+
+// Shared by every platform: settings, translations, services and the shell thread.
 pub mod i18n;
-pub mod runtime;
 pub mod services;
 pub mod settings;
-pub mod shell;
-pub mod tray;
+#[cfg(windows)]
+pub mod runtime;
+#[cfg(not(windows))]
+#[path = "runtime_portable.rs"]
+pub mod runtime;
+#[cfg(windows)]
 pub mod util;
-pub mod watchdog;
+#[cfg(not(windows))]
+#[path = "util_portable.rs"]
+pub mod util;
 
 pub use i18n::tr;
 pub use runtime::{Module, ShellHandle};
 
 /// Re-export of the `windows` crate version this crate is built against, so modules can use
 /// the exact same Win32 types (`HWND`, `RECT`, …) without version skew.
+#[cfg(windows)]
 pub use windows;

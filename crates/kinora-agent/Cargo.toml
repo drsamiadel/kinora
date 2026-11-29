@@ -29,9 +29,9 @@ kinora-archive = { path = "../kinora-archive" }
 log.workspace = true
 parking_lot.workspace = true
 serde_json.workspace = true
-windows-future = "0.3"
 
 [target.'cfg(windows)'.dependencies]
+windows-future = "0.3"
 windows = { version = "0.62", features = [
   "Foundation",
   "Media_Control",

@@ -102,7 +102,10 @@ impl Render for Toast {
                 )
                 .on_click(|_, window, cx| {
                     window.remove_window();
+                    #[cfg(windows)]
                     crate::hub::open(cx, None);
+                    #[cfg(not(windows))]
+                    crate::launcher::open_recorder(cx, false);
                 }),
         )
     }

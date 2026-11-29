@@ -33,6 +33,8 @@
 //! Settings page "Assistant" (`assistant.*`): `enabled` (on), `hotkey`, `pushToTalk` (0 hold or
 //! tap, 1 hold, 2 tap / tap), `language` (0 auto, 1 Arabic, 2 English), `sendResults` (on),
 //! `speak` (off), `maxSteps` (6).
+// The assistant runs the agent tools (kinora-agent), which are Windows-only for now.
+#![cfg(windows)]
 
 pub mod agent;
 pub mod capture;

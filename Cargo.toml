@@ -20,6 +20,9 @@ crossbeam-channel = "0.5"
 # See the comment at the top of third_party/whisper-rs-sys/build.rs.
 [patch.crates-io]
 whisper-rs-sys = { path = "third_party/whisper-rs-sys" }
+# GPUI 0.2.2 with a macOS fix: a deadlock in window_did_change_key_status when a window opens
+# while the app is inactive (vendor/gpui/src/platform/mac/window.rs, "Kinora patch").
+gpui = { path = "vendor/gpui" }
 
 [profile.dev]
 debug = 0
