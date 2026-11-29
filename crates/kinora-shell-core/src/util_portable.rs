@@ -155,3 +155,68 @@ pub fn accent_color() -> u32 {
 pub fn foreground_is_fullscreen(_mon: Option<isize>) -> bool {
     false
 }
+
+// ---- user folders, local time, Trash (what Windows gets from known folders / GetLocalTime /
+// the Recycle Bin) --------------------------------------------------------------------------------
+
+/// The home folder.
+pub fn home_dir() -> PathBuf {
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+}
+
+/// `~/Documents`.
+pub fn documents_dir() -> PathBuf {
+    home_dir().join("Documents")
+}
+
+/// `~/Downloads`.
+pub fn downloads_dir() -> PathBuf {
+    home_dir().join("Downloads")
+}
+
+/// `~/Pictures`.
+pub fn pictures_dir() -> PathBuf {
+    home_dir().join("Pictures")
+}
+
+/// `~/Music`.
+pub fn music_dir() -> PathBuf {
+    home_dir().join("Music")
+}
+
+/// Local date and time now: (year, month, day, hour, minute, second, millisecond).
+pub fn local_time() -> (u16, u16, u16, u16, u16, u16, u16) {
+    use chrono::{Datelike, Local, Timelike};
+    let t = Local::now();
+    (t.year() as u16, t.month() as u16, t.day() as u16, t.hour() as u16, t.minute() as u16, t.second() as u16, (t.nanosecond() / 1_000_000).min(999) as u16)
+}
+
+/// Local UTC offset in minutes (east positive), now.
+pub fn utc_offset_minutes() -> i32 {
+    chrono::Local::now().offset().local_minus_utc() / 60
+}
+
+/// Move a file or folder to the Trash (recoverable). True on success.
+pub fn move_to_trash(path: &Path) -> bool {
+    if !path.exists() {
+        return false;
+    }
+    // macOS 15+: /usr/bin/trash puts it in the Trash with "Put Back" support.
+    if Path::new("/usr/bin/trash").exists() {
+        if let Ok(s) = std::process::Command::new("/usr/bin/trash").arg(path).status() {
+            if s.success() && !path.exists() {
+                return true;
+            }
+        }
+    }
+    // Older systems: move it into ~/.Trash under a free name.
+    let trash = home_dir().join(".Trash");
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "item".into());
+    let mut dest = trash.join(&name);
+    let mut i = 2;
+    while dest.exists() {
+        dest = trash.join(format!("{name} {i}"));
+        i += 1;
+    }
+    std::fs::rename(path, &dest).is_ok()
+}

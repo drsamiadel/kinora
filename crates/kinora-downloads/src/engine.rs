@@ -308,6 +308,7 @@ pub(crate) fn unix_now() -> u64 {
 }
 
 /// Put the calling thread into Windows' background mode (low CPU and I/O priority).
+#[cfg_attr(not(windows), allow(unused_variables))]
 pub(crate) fn lower_priority(on: bool) {
     #[cfg(windows)]
     if on {

@@ -26,7 +26,6 @@
 //!   `play:<url>`, `toggle`, `pause`, `resume`, `close`, `seek:<s>`, `skip:<±s>`, `speed:<x>`,
 //!   `volume:<0..1>`, `chapter:<i>`, `next`, `prev`, `playlist`, `continue`, `retry`.
 //! * State as the shell event `"listen.state"` (the [`Snapshot`] as JSON, without chapters).
-#![cfg(windows)]
 #![warn(missing_docs)]
 
 mod module;
@@ -34,6 +33,10 @@ pub mod output;
 pub mod player;
 pub mod proc;
 pub mod resolve;
+#[cfg(windows)]
+pub mod smtc;
+#[cfg(not(windows))]
+#[path = "smtc_other.rs"]
 pub mod smtc;
 pub mod store;
 

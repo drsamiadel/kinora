@@ -4,7 +4,7 @@
 //! then run the queue with per-file progress, cancel and an honest result line. Originals are
 //! never touched. Logic: `kinora_project::compress` (ffmpeg / ffprobe without a console window).
 
-use super::clean::{hrow, note, row_shell, text_col};
+use super::ui_rows::{hrow, note, row_shell, text_col};
 use super::rename::{caption, drop_zone, page_head, panel, rtl, small, status_line};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{t, tf};

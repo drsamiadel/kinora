@@ -16,6 +16,16 @@ cpal = "0.18"
 # Same decoder as kinora-quran (its `audio::Decoder` is reused); WAV added for user adhan files.
 symphonia = { version = "0.5", default-features = false, features = ["mp3", "wav", "pcm"] }
 
+[target.'cfg(not(windows))'.dependencies]
+# Time zones (Windows names mapped to IANA) and local time on macOS.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Umm al-Qura Hijri dates and the user's clock format (NSCalendar / NSDateFormatter).
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Foundation",

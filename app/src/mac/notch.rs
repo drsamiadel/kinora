@@ -22,7 +22,7 @@ use futures::channel::mpsc::{unbounded, UnboundedSender};
 use futures::StreamExt;
 use gpui::prelude::*;
 use gpui::*;
-use kinora_notch::logic::{self, LocalClock, RecEvent, RecState, Task};
+use kinora_notch::logic::{self, LocalClock, QuranSnap, QuranState, RecEvent, RecState, Task};
 use kinora_shell_core::{settings as store, tr, util};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use parking_lot::Mutex;
@@ -57,6 +57,10 @@ pub enum NotchMsg {
     Setting(String),
     /// Open the card (or close it when open): menu item / keyboard.
     Toggle,
+    /// A `"quran.ayah"` / `"quran.state"` snapshot (JSON) from the Quran player.
+    Quran(String),
+    /// A prayer-times event: (`"faith.prayer"` | `"faith.pre"` | `"faith.adhkar"`, payload).
+    Faith(&'static str, String),
 }
 
 static TX: Mutex<Option<UnboundedSender<NotchMsg>>> = Mutex::new(None);
@@ -122,6 +126,8 @@ pub fn open(cx: &mut App) {
         cx.spawn(async move |_| native::pin(addr, frame)).detach();
     }
     *WINDOW.lock() = Some(handle);
+    // The notch shows silent downloads and their completion (like the Windows notch).
+    kinora_downloads::quick::set_presenter(true);
     log::info!("notch: on display {} (hardware notch {}x{} pt)", geom.display_id, geom.notch_w, geom.notch_h);
 
     // Messages from other threads.
@@ -161,6 +167,7 @@ pub fn open(cx: &mut App) {
 /// Close the notch window.
 pub fn close(cx: &mut App) {
     *TX.lock() = None;
+    kinora_downloads::quick::set_presenter(false);
     if let Some(h) = WINDOW.lock().take() {
         let _ = h.update(cx, |_, window, _| window.remove_window());
     }
@@ -350,6 +357,17 @@ pub struct NotchView {
     task_field: Entity<TextField>,
     next_due_check: Instant,
     media: Option<NowPlaying>,
+    /// The Quran player while something is (about to be) recited.
+    quran: Option<QuranSnap>,
+    /// Next prayer line ("Asr 3:12 PM · in 1:05"), refreshed every 20 s.
+    prayer_line: Option<String>,
+    next_prayer_check: Instant,
+    /// Downloads not finished yet, from the download engine.
+    downloads: Vec<kinora_downloads::Snapshot>,
+    /// Download engine change counter last read.
+    dl_gen: u64,
+    /// Downloads that were unfinished at the last read (to announce completions once).
+    dl_pending: std::collections::HashSet<u64>,
     /// Last second drawn (redraw once a second for clocks).
     last_sec: u64,
     _sub: Subscription,
@@ -401,6 +419,12 @@ impl NotchView {
             task_field,
             next_due_check: Instant::now(),
             media: None,
+            quran: None,
+            prayer_line: None,
+            next_prayer_check: Instant::now(),
+            downloads: Vec::new(),
+            dl_gen: u64::MAX,
+            dl_pending: std::collections::HashSet::new(),
             last_sec: 0,
             _sub: sub,
         }
@@ -416,7 +440,47 @@ impl NotchView {
 
     /// Something worth showing in the wings while closed.
     fn live(&self) -> bool {
-        self.rec.active() || self.timer.live() || self.media.as_ref().is_some_and(|m| m.playing)
+        self.rec.active() || self.quran_live() || !self.downloads.is_empty() || self.timer.live() || self.media.as_ref().is_some_and(|m| m.playing)
+    }
+
+    fn quran_live(&self) -> bool {
+        self.quran.as_ref().is_some_and(|q| q.live())
+    }
+
+    /// Overall download progress 0..1 (None while sizes are unknown).
+    fn dl_fraction(&self) -> Option<f64> {
+        let parts: Vec<kinora_downloads::quick::Part> =
+            self.downloads.iter().map(|d| kinora_downloads::quick::Part { status: d.status, size: d.size, done: d.done, speed: d.speed }).collect();
+        kinora_downloads::quick::overall(&parts).fraction
+    }
+
+    /// Re-read the download engine when it changed; announce finished downloads.
+    fn refresh_downloads(&mut self) -> bool {
+        use kinora_downloads::Status;
+        let gen = kinora_downloads::SIGNAL.generation();
+        if gen == self.dl_gen {
+            return false;
+        }
+        self.dl_gen = gen;
+        let all = kinora_downloads::engine().list();
+        for d in &all {
+            if self.dl_pending.contains(&d.id) && d.status == Status::Completed {
+                let name = if d.name.is_empty() { d.url.clone() } else { d.name.clone() };
+                self.show_toast(tr("Download complete"), name, false);
+            }
+        }
+        self.downloads = all.into_iter().filter(|d| matches!(d.status, Status::Queued | Status::Downloading | Status::Paused)).collect();
+        self.dl_pending = self.downloads.iter().map(|d| d.id).collect();
+        true
+    }
+
+    fn refresh_prayer(&mut self) {
+        self.prayer_line = kinora_faith::next_prayer().map(|(i, t)| {
+            let now = kinora_faith::tz::now();
+            let loc = kinora_faith::location();
+            let local = kinora_faith::tz::local_parts(&loc.tz, t).1;
+            format!("{} {}  ·  {}", tr(kinora_faith::NAMES[i.min(5)]), kinora_faith::fmt_hm(local), kinora_shell_core::trf!("in %s", kinora_faith::fmt_countdown(t - now)))
+        });
     }
 
     /// The target shape: width, height, bottom corner radius.
@@ -502,6 +566,13 @@ impl NotchView {
             self.show_toast(tr("Timer finished"), logic::fmt_dur(self.timer.total), true);
             cx.notify();
         }
+        if self.refresh_downloads() {
+            cx.notify();
+        }
+        if now >= self.next_prayer_check {
+            self.next_prayer_check = now + Duration::from_secs(20);
+            self.refresh_prayer();
+        }
         // Clocks and counters: once a second.
         let sec = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         if sec != self.last_sec {
@@ -556,6 +627,28 @@ impl NotchView {
                 let open = !self.open;
                 self.set_open(open, window, cx);
                 self.pinned = open;
+            }
+            NotchMsg::Quran(json) => {
+                self.quran = logic::parse_quran_snapshot(&json).filter(|q| q.live());
+            }
+            NotchMsg::Faith(kind, payload) => {
+                let name = |i: usize| tr(kinora_faith::NAMES[i.min(5)]);
+                match kind {
+                    "faith.prayer" => {
+                        if let Ok(i) = payload.trim().parse::<usize>() {
+                            self.show_toast(kinora_shell_core::trf!("It's time for %s", name(i)), String::new(), true);
+                        }
+                    }
+                    "faith.pre" => {
+                        let mut it = payload.split(':');
+                        if let (Some(Ok(i)), Some(Ok(m))) = (it.next().map(str::parse::<usize>), it.next().map(str::parse::<i32>)) {
+                            self.show_toast(name(i), kinora_shell_core::trf!("in %d min", m), false);
+                        }
+                    }
+                    "faith.adhkar" => self.show_toast(tr("Adhkar"), tr("Time for your adhkar"), false),
+                    _ => {}
+                }
+                self.refresh_prayer();
             }
             NotchMsg::Setting(key) => {
                 if key == "notch.media" && !store::get_bool("notch.media", true) {
@@ -634,6 +727,8 @@ impl NotchView {
             Rec::Recording { .. } => row.child(div().size(px(9.)).rounded_full().bg(rgb(REC))).into_any_element(),
             Rec::Paused(_) => row.child(icon("pause", 12., REC)).into_any_element(),
             Rec::Countdown(_) => row.child(icon("record", 12., REC)).into_any_element(),
+            Rec::Idle if self.quran_live() => row.child(icon("quran", 14., OK)).into_any_element(),
+            Rec::Idle if !self.downloads.is_empty() => row.child(icon("download", 13., CLIP)).into_any_element(),
             Rec::Idle if self.timer.live() => row.child(icon("restart", 13., if self.timer.done { REC } else { 0xffb340 })).into_any_element(),
             Rec::Idle => match &self.media {
                 Some(m) if m.playing => row.child(icon("wave", 14., OK)).into_any_element(),
@@ -648,6 +743,14 @@ impl NotchView {
             Rec::Recording { .. } => txt(logic::fmt_dur(self.rec.elapsed()), FG),
             Rec::Paused(s) => txt(logic::fmt_dur(s), MUTED),
             Rec::Countdown(n) => txt(n.to_string(), REC),
+            Rec::Idle if self.quran_live() => {
+                let q = self.quran.as_ref().map(|q| format!("{}:{}", q.surah, q.ayah.max(1))).unwrap_or_default();
+                txt(q, if self.quran.as_ref().is_some_and(|q| q.state == QuranState::Paused) { MUTED } else { FG })
+            }
+            Rec::Idle if !self.downloads.is_empty() => match self.dl_fraction() {
+                Some(f) => txt(format!("{:.0}%", f * 100.0), FG),
+                None => txt(format!("{}", self.downloads.len()), MUTED),
+            },
             Rec::Idle if self.timer.live() => txt(logic::fmt_dur(self.timer.shown()), if self.timer.done { REC } else { FG }),
             Rec::Idle => match &self.media {
                 Some(m) if m.playing => div()
@@ -723,10 +826,19 @@ impl NotchView {
             .flex_col()
             .gap(px(2.))
             .child(div().text_size(px(40.)).font_weight(FontWeight::BOLD).text_color(rgb(FG)).child(now.format("%H:%M").to_string()))
-            .child(div().text_size(px(12.)).text_color(rgb(MUTED)).child(now.format("%A, %B %-d").to_string()));
+            .child(div().text_size(px(12.)).text_color(rgb(MUTED)).child(now.format("%A, %B %-d").to_string()))
+            .children(self.prayer_line.clone().map(|l| {
+                div().id("n-prayer").mt(px(6.)).flex().items_center().gap(px(6.)).cursor_pointer().on_click(|_, _, _| crate::send(crate::UiCmd::OpenTool("prayer".into())))
+                    .child(icon("mosque", 13., OK))
+                    .child(div().text_size(px(12.)).text_color(rgb(FG)).child(l))
+            }));
 
         let right: AnyElement = if self.rec.active() {
             self.rec_card(cx).into_any_element()
+        } else if let Some(q) = self.quran.as_ref().filter(|q| q.live()) {
+            self.quran_card(q).into_any_element()
+        } else if !self.downloads.is_empty() {
+            self.downloads_card().into_any_element()
         } else if let Some(m) = &self.media {
             self.media_card(m, cx).into_any_element()
         } else {
@@ -741,7 +853,7 @@ impl NotchView {
                     }),
                 )
                 .child(button("n-rec-open", "Recorder…").on_click(|_, _, _| crate::send(crate::UiCmd::Recorder { audio: false })))
-                .child(button("n-audio", "Audio studio").on_click(|_, _, _| crate::send(crate::UiCmd::Recorder { audio: true })))
+                .child(button("n-hub", "Open Kinora").on_click(|_, _, _| crate::send(crate::UiCmd::OpenHub)))
                 .into_any_element()
         };
 
@@ -766,6 +878,63 @@ impl NotchView {
             .size_full()
             .child(div().flex().items_start().justify_between().gap(px(16.)).child(clock).child(right))
             .children(toast)
+    }
+
+    fn quran_card(&self, q: &QuranSnap) -> impl IntoElement {
+        let cmd = |c: &'static str| move |_: &ClickEvent, _: &mut Window, _: &mut App| kinora_shell_core::runtime::emit("quran.cmd", c);
+        let title = if q.surah_name_en.is_empty() { format!("{} {}", tr("Surah"), q.surah) } else { q.surah_name_en.clone() };
+        let status = if q.state == QuranState::Loading || q.buffering { tr("Loading…") } else { format!("{} {}/{}", tr("Ayah"), q.ayah.max(1), q.ayah_count.max(1)) };
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(4.))
+            .max_w(px(270.))
+            .child(div().flex().items_center().gap(px(6.)).child(icon("quran", 13., OK)).child(div().text_size(px(14.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(title)))
+            .child(div().text_size(px(11.5)).text_color(rgb(MUTED)).child(format!("{status}  ·  {}", q.reciter_name)))
+            .when(!q.translation.is_empty(), |d| {
+                d.child(div().max_w(px(270.)).text_size(px(11.5)).text_color(rgb(FAINT)).line_clamp(2).text_right().child(q.translation.clone()))
+            })
+            .child(
+                div()
+                    .flex()
+                    .gap(px(4.))
+                    .child(icon_button("n-q-prev", "chevron-left", 14.).on_click(cmd("prev")))
+                    .child(icon_button("n-q-play", if q.state == QuranState::Playing { "pause" } else { "play" }, 14.).on_click(cmd("toggle")))
+                    .child(icon_button("n-q-next", "chevron-right", 14.).on_click(cmd("next")))
+                    .child(icon_button("n-q-stop", "stop", 13.).on_click(cmd("stop"))),
+            )
+    }
+
+    fn downloads_card(&self) -> impl IntoElement {
+        let rows = self.downloads.iter().take(2).map(|d| {
+            let name = if d.name.is_empty() { d.url.clone() } else { d.name.clone() };
+            let frac = d.size.filter(|s| *s > 0).map(|s| (d.done as f64 / s as f64).clamp(0.0, 1.0));
+            let detail = match (frac, d.status) {
+                (_, kinora_downloads::Status::Paused) => tr("Paused"),
+                (_, kinora_downloads::Status::Queued) => tr("Waiting"),
+                (Some(f), _) => format!("{:.0}%  ·  {}/s", f * 100.0, kinora_files_size(d.speed as u64)),
+                (None, _) => format!("{}/s", kinora_files_size(d.speed as u64)),
+            };
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(3.))
+                .w(px(240.))
+                .child(div().text_size(px(12.5)).text_color(rgb(FG)).whitespace_nowrap().overflow_hidden().text_ellipsis().child(name))
+                .child(div().h(px(4.)).w_full().rounded(px(2.)).bg(rgb(RAISE)).child(div().h_full().rounded(px(2.)).bg(rgb(CLIP)).w(px(240. * frac.unwrap_or(0.0) as f32))))
+                .child(div().text_size(px(11.)).text_color(rgb(MUTED)).child(detail))
+        });
+        div()
+            .id("n-dl")
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(8.))
+            .cursor_pointer()
+            .on_click(|_, _, _| crate::send(crate::UiCmd::OpenTool("downloads".into())))
+            .child(div().flex().items_center().gap(px(6.)).child(icon("download", 13., CLIP)).child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(rgb(FG)).child(kinora_shell_core::trf!("%d downloading", self.downloads.len() as i32))))
+            .children(rows)
     }
 
     fn rec_card(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1020,5 +1189,18 @@ impl Render for NotchView {
                     }
                 })),
         )
+    }
+}
+
+/// "1.4 MB" style sizes.
+fn kinora_files_size(b: u64) -> String {
+    if b >= 1 << 30 {
+        format!("{:.1} GB", b as f64 / 1073741824.0)
+    } else if b >= 1 << 20 {
+        format!("{:.1} MB", b as f64 / 1048576.0)
+    } else if b >= 1024 {
+        format!("{:.0} KB", b as f64 / 1024.0)
+    } else {
+        format!("{b} B")
     }
 }

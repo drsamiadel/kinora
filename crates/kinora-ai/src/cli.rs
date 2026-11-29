@@ -110,7 +110,16 @@ pub enum Status {
 /// Executable names to look for (native exe first, then npm's `.cmd` shim).
 pub fn exe_names(cli: Cli) -> Vec<String> {
     let c = cli.command();
-    vec![format!("{c}.exe"), format!("{c}.cmd"), c.to_owned()]
+    if cfg!(windows) {
+        vec![format!("{c}.exe"), format!("{c}.cmd"), c.to_owned()]
+    } else {
+        vec![c.to_owned()]
+    }
+}
+
+/// The user's home folder.
+fn home() -> Option<PathBuf> {
+    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
 }
 
 /// Folders to search: the ffmpeg search of `kinora-project` (exe folder, PATH, registry PATH,
@@ -118,6 +127,21 @@ pub fn exe_names(cli: Cli) -> Vec<String> {
 pub fn search_dirs(cli: Cli) -> Vec<PathBuf> {
     let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
     let mut dirs = vec![];
+    // macOS / Linux: the native installers, npm / bun / Volta / nvm global bins, Homebrew.
+    #[cfg(not(windows))]
+    if let Some(h) = home() {
+        dirs.push(h.join(".local/bin"));
+        dirs.push(h.join(".claude/local"));
+        dirs.push(h.join(".bun/bin"));
+        dirs.push(h.join(".npm-global/bin"));
+        dirs.push(h.join(".volta/bin"));
+        let mut nvm: Vec<PathBuf> = std::fs::read_dir(h.join(".nvm/versions/node")).into_iter().flatten().flatten().map(|e| e.path().join("bin")).collect();
+        nvm.sort();
+        nvm.reverse();
+        dirs.extend(nvm);
+        dirs.push(PathBuf::from("/opt/homebrew/bin"));
+        dirs.push(PathBuf::from("/usr/local/bin"));
+    }
     if let Some(u) = env("USERPROFILE") {
         dirs.push(u.join(r".local\bin")); // Claude Code's native installer
         dirs.push(u.join(r".claude\local")); // its older local install
@@ -147,7 +171,7 @@ pub fn locate(cli: Cli) -> Option<PathBuf> {
         return Some(p);
     }
     let dirs = search_dirs(cli);
-    let found = exe_names(cli).iter().find_map(|n| kinora_project::tools::search(n, &dirs)).filter(|p| p.extension().is_some());
+    let found = exe_names(cli).iter().find_map(|n| kinora_project::tools::search(n, &dirs)).filter(|p| !cfg!(windows) || p.extension().is_some());
     if let Some(p) = &found {
         FOUND.lock().push((cli, p.clone()));
     }
@@ -159,7 +183,7 @@ fn signed_in(cli: Cli) -> bool {
     if cli.auth_env().iter().any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty())) {
         return true;
     }
-    let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) else { return false };
+    let Some(home) = home() else { return false };
     if cli.auth_files().iter().any(|f| home.join(f).is_file()) {
         return true;
     }
@@ -538,11 +562,19 @@ mod tests {
         assert_eq!(Cli::of(Provider::Codex), Some(Cli::Codex));
         assert_eq!(Cli::of(Provider::GeminiCli), Some(Cli::Gemini));
         assert_eq!(Cli::of(Provider::Anthropic), None);
-        assert_eq!(exe_names(Cli::Claude), vec!["claude.exe", "claude.cmd", "claude"]);
-        let d = search_dirs(Cli::Codex);
-        assert!(d.iter().any(|p| p.ends_with("npm")));
+        if cfg!(windows) {
+            assert_eq!(exe_names(Cli::Claude), vec!["claude.exe", "claude.cmd", "claude"]);
+            let d = search_dirs(Cli::Codex);
+            assert!(d.iter().any(|p| p.ends_with("npm")));
+        } else {
+            assert_eq!(exe_names(Cli::Claude), vec!["claude"]);
+            let d = search_dirs(Cli::Codex);
+            assert!(d.iter().any(|p| p.ends_with(".local/bin")) && d.iter().any(|p| p.ends_with("/opt/homebrew/bin")));
+        }
     }
 
+    // Windows paths in the expected command lines.
+    #[cfg(windows)]
     #[test]
     fn claude_command_lines() {
         let w = Path::new(r"C:\Temp\kinora-ai-cli");
@@ -564,6 +596,7 @@ mod tests {
         assert_eq!(c["mcpServers"]["kinora"]["args"][0], "--mcp");
     }
 
+    #[cfg(windows)]
     #[test]
     fn codex_and_gemini_command_lines() {
         let w = Path::new(r"C:\Temp\w");

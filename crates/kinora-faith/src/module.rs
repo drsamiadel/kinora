@@ -11,7 +11,9 @@ use std::collections::HashSet;
 use kinora_shell_core::hotkeys::{self, HotkeyId};
 use kinora_shell_core::runtime::{self, ListenerId, TimerId};
 use kinora_shell_core::settings::{self, button, choice, header, hotkey, note, slider, text, toggle};
-use kinora_shell_core::{services, shell, tr, trf, util, Module};
+use kinora_shell_core::{services, tr, trf, util, Module};
+#[cfg(windows)]
+use kinora_shell_core::shell;
 
 use crate::{audio, ayah, keys, store, tz, NAMES, PRAYERS};
 
@@ -50,6 +52,7 @@ thread_local! {
 pub struct FaithModule {
     hk: Option<HotkeyId>,
     listeners: Vec<ListenerId>,
+    #[cfg(windows)]
     shell_l: Option<shell::ListenerId>,
 }
 
@@ -304,6 +307,10 @@ fn show_ayah() {
     });
 }
 
+#[cfg(not(windows))]
+fn kinora_quran_bg() {}
+
+#[cfg(windows)]
 fn kinora_quran_bg() {
     use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN};
     unsafe {
@@ -311,6 +318,7 @@ fn kinora_quran_bg() {
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn on_activity() {
     let armed = S.with(|s| s.borrow().ayah_armed);
     if !armed || services::game_active() {
@@ -338,11 +346,15 @@ impl Module for FaithModule {
             runtime::on("power", |_| reschedule()),
             runtime::on("game.start", |_| audio::stop()),
         ];
-        self.shell_l = Some(shell::listen(|e, _| {
-            if let shell::Event::Activated = e {
-                on_activity();
-            }
-        }));
+        // The ayah of the day shows on the next app switch (window tracker: Windows only).
+        #[cfg(windows)]
+        {
+            self.shell_l = Some(shell::listen(|e, _| {
+                if let shell::Event::Activated = e {
+                    on_activity();
+                }
+            }));
+        }
         mark_past();
         reschedule();
     }
@@ -354,6 +366,7 @@ impl Module for FaithModule {
         for l in self.listeners.drain(..) {
             runtime::off(l);
         }
+        #[cfg(windows)]
         if let Some(l) = self.shell_l.take() {
             shell::unlisten(l);
         }

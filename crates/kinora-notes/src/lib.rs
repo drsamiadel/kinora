@@ -5,7 +5,6 @@
 //! `notes.hotkey`, default Win+Alt+Q: the `"notes.quick"` event opens the note box); the hub tool
 //! `app/src/tools/notes.rs` lists, searches, edits, pins and deletes them (to the Recycle Bin).
 //! Pins live in `<data dir>\notes.json` (file names), so the folder stays plain Markdown.
-#![cfg(windows)]
 
 use std::collections::BTreeSet;
 use std::io;
@@ -17,9 +16,13 @@ use kinora_shell_core::settings::{self, button, header, hotkey, note, toggle};
 use kinora_shell_core::{services, util, Module};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use windows::core::PCWSTR;
+#[cfg(windows)]
 use windows::Win32::System::Com::CoTaskMemFree;
+#[cfg(windows)]
 use windows::Win32::System::SystemInformation::GetLocalTime;
+#[cfg(windows)]
 use windows::Win32::UI::Shell::{FOLDERID_Documents, SHFileOperationW, SHGetKnownFolderPath, KF_FLAG_DEFAULT, SHFILEOPSTRUCTW};
 
 /// Settings page title.
@@ -102,6 +105,9 @@ pub fn unique(dir: &Path, name: &str, except: Option<&Path>) -> PathBuf {
 
 /// `Documents\Kinora Notes` (created on demand).
 pub fn dir() -> PathBuf {
+    #[cfg(not(windows))]
+    let docs = util::documents_dir();
+    #[cfg(windows)]
     let docs = unsafe {
         match SHGetKnownFolderPath(&FOLDERID_Documents, KF_FLAG_DEFAULT, None) {
             Ok(p) => {
@@ -123,9 +129,16 @@ pub fn open_folder() {
     util::open(&d.display().to_string(), "", false);
 }
 
+#[cfg(windows)]
 fn now_parts() -> ((u16, u16, u16), (u16, u16)) {
     let st = unsafe { GetLocalTime() };
     ((st.wYear, st.wMonth, st.wDay), (st.wHour, st.wMinute))
+}
+
+#[cfg(not(windows))]
+fn now_parts() -> ((u16, u16, u16), (u16, u16)) {
+    let (y, mo, d, h, mi, ..) = util::local_time();
+    ((y, mo, d), (h, mi))
 }
 
 /// Save a new note in `dir` (returns its path).
@@ -181,14 +194,19 @@ pub fn read(path: &Path) -> String {
 
 /// Move a note to the Recycle Bin. True on success.
 pub fn delete(path: &Path) -> bool {
-    let from: Vec<u16> = path.as_os_str().to_string_lossy().encode_utf16().chain([0, 0]).collect();
-    let mut op = SHFILEOPSTRUCTW {
-        wFunc: 3, // FO_DELETE
-        pFrom: PCWSTR(from.as_ptr()),
-        fFlags: (0x0040 | 0x0010 | 0x0004 | 0x0400) as u16, // ALLOWUNDO | NOCONFIRMATION | SILENT | NOERRORUI
-        ..Default::default()
+    #[cfg(not(windows))]
+    let ok = util::move_to_trash(path);
+    #[cfg(windows)]
+    let ok = {
+        let from: Vec<u16> = path.as_os_str().to_string_lossy().encode_utf16().chain([0, 0]).collect();
+        let mut op = SHFILEOPSTRUCTW {
+            wFunc: 3, // FO_DELETE
+            pFrom: PCWSTR(from.as_ptr()),
+            fFlags: (0x0040 | 0x0010 | 0x0004 | 0x0400) as u16, // ALLOWUNDO | NOCONFIRMATION | SILENT | NOERRORUI
+            ..Default::default()
+        };
+        (unsafe { SHFileOperationW(&mut op) } == 0) && !op.fAnyOperationsAborted.as_bool() && !path.exists()
     };
-    let ok = unsafe { SHFileOperationW(&mut op) } == 0 && !op.fAnyOperationsAborted.as_bool() && !path.exists();
     if ok {
         set_pinned(path, false);
     }

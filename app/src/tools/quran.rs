@@ -417,7 +417,7 @@ impl QuranView {
             }
             "space" if q.text().is_empty() && !ks.modifiers.control => player().toggle(),
             _ => {
-                if !super::search::edit_query(q, ks, cx).used() {
+                if !super::ui_query::edit_query(q, ks, cx).used() {
                     return;
                 }
                 if self.picker == Picker::None {
@@ -454,7 +454,7 @@ impl QuranView {
             .id("q-search")
             .w_full()
             .cursor_text()
-            .child(super::search::query_field(&self.query, "Search surahs", focused))
+            .child(super::ui_query::query_field(&self.query, "Search surahs", focused))
             .on_click(cx.listener(|v, _, window, cx| {
                 window.focus(&v.focus);
                 cx.notify();
@@ -665,7 +665,7 @@ impl QuranView {
                     .id("pick-search")
                     .w_full()
                     .cursor_text()
-                    .child(super::search::query_field(&self.picker_query, placeholder, focused))
+                    .child(super::ui_query::query_field(&self.picker_query, placeholder, focused))
                     .on_click(cx.listener(|v, _, window, cx| {
                         window.focus(&v.focus);
                         cx.notify();

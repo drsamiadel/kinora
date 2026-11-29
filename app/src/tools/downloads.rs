@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use super::clean::{hrow, note, text_col};
+use super::ui_rows::{hrow, note, text_col};
 use super::rename::{caption, page_head, panel, rtl, small, status_line, stepper};
 use super::{Group, ToolInfo};
 use crate::pdf::input::{BoxEvent, TextBox};
@@ -788,7 +788,7 @@ impl DownloadsView {
         if s.status == Status::Completed && path.is_some() {
             let nm = name.clone();
             actions = actions.child(icon_button(("dl-remove-file", id as usize), "trash", 12.).on_click(cx.listener(move |_, _, window, cx| {
-                super::clean::confirm(window, cx, trf!("Move \"%ls\" to the Recycle Bin?", nm), tr("The download is removed from the list and its file goes to the Recycle Bin."), tr("Remove with file"), move || engine().remove(id, true));
+                super::ui_rows::confirm(window, cx, trf!("Move \"%ls\" to the Recycle Bin?", nm), tr("The download is removed from the list and its file goes to the Recycle Bin."), tr("Remove with file"), move || engine().remove(id, true));
             })));
         }
         let mut body = div()

@@ -96,8 +96,17 @@ pub fn start_ffmpeg_install() -> bool {
 /// missing). The user watches and confirms it there. False if Terminal could not be asked.
 #[cfg(target_os = "macos")]
 pub fn start_ffmpeg_install() -> bool {
+    start_brew_install("ffmpeg")
+}
+
+/// macOS: open Terminal running `brew install <formula>` (or https://brew.sh when Homebrew is
+/// missing). Clears the tool cache so the new binary is found. False if Terminal could not be
+/// asked.
+#[cfg(target_os = "macos")]
+pub fn start_brew_install(formula: &str) -> bool {
     clear_cache();
-    let script = "if command -v brew >/dev/null || [ -x /opt/homebrew/bin/brew ]; then PATH=/opt/homebrew/bin:/usr/local/bin:$PATH brew install ffmpeg; echo; echo 'You can close this window. Kinora picks up ffmpeg by itself.'; else echo 'Homebrew is not installed: opening https://brew.sh'; open https://brew.sh; fi";
+    let formula: String = formula.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '@').collect();
+    let script = format!("if command -v brew >/dev/null || [ -x /opt/homebrew/bin/brew ]; then PATH=/opt/homebrew/bin:/usr/local/bin:$PATH brew install {formula}; echo; echo 'You can close this window. Kinora picks up {formula} by itself.'; else echo 'Homebrew is not installed: opening https://brew.sh'; open https://brew.sh; fi");
     std::process::Command::new("/usr/bin/osascript")
         .arg("-e")
         .arg(format!("tell application \"Terminal\" to do script \"{}\"", script.replace('\\', "\\\\").replace('"', "\\\"")))

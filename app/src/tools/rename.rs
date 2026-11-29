@@ -4,7 +4,7 @@
 //!
 //! Also holds small widgets shared by the other file tools (`organizer`, `images`, `pdftools`).
 
-use super::clean::{hrow, note};
+use super::ui_rows::{hrow, note};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{t, tf, v, v_auto};
 use crate::settings_ui::{TextEvent, TextField};

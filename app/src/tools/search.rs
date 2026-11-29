@@ -5,6 +5,7 @@
 //! Also holds small helpers shared with `clipboard.rs` (query editing, RTL rows, popup windows).
 
 use super::{Group, ToolInfo};
+pub(super) use super::ui_query::{edit_query, query_field};
 use crate::text_edit::{self, Buffer, KeyResult};
 use crate::theme::*;
 use gpui::prelude::*;
@@ -45,28 +46,12 @@ pub(super) fn align<E: Styled>(e: E) -> E {
     }
 }
 
-/// Apply a key press to a one-line query on the app-wide editing model ([`text_edit`]): typing
-/// (incl. Arabic, Space), selection (Shift+arrows, Ctrl+A), Backspace / Delete (Ctrl = word),
-/// Ctrl+C / X / V. Navigation keys the owner uses (Up / Down, Enter, Esc…) must be matched
-/// before calling this.
-pub(super) fn edit_query(q: &mut Buffer, ks: &Keystroke, cx: &mut App) -> KeyResult {
-    match text_edit::apply_key(q, ks, false, true, cx) {
-        // Enter / Esc belong to the owner.
-        KeyResult::Submit | KeyResult::Cancel => KeyResult::Ignored,
-        r => r,
-    }
-}
 
 /// Does the text start with right-to-left script?
 pub(super) fn text_rtl(s: &str) -> bool {
     rtl_text::starts_rtl(s)
 }
 
-/// The look of a search field (the text is edited by the owner's key handler): the shared
-/// search box — full width, placeholder hidden as soon as the field is focused.
-pub(super) fn query_field(query: &Buffer, placeholder: &str, focused: bool) -> Div {
-    text_edit::search_line(query, placeholder, focused)
-}
 
 /// Open a borderless popup window at a physical rectangle (`[x, y, w, h]`, from
 /// `kinora_productivity::popup`), focused and top-most. `transparent`: the view draws its own

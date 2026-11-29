@@ -4,9 +4,12 @@
 
 use std::path::Path;
 use std::process::{Command, Stdio};
+#[cfg(windows)]
 use std::sync::OnceLock;
 
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+#[cfg(windows)]
 const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 
 /// A command for `exe`: no window, below-normal priority, UTF-8 Python output, no stdin.
@@ -23,6 +26,7 @@ pub fn hidden(exe: &Path) -> Command {
 
 /// The process-wide job (raw handle; 0 when it could not be created). Never closed: the
 /// handle closes when Kinora exits, which kills what is still running.
+#[cfg(windows)]
 fn job() -> isize {
     static JOB: OnceLock<isize> = OnceLock::new();
     *JOB.get_or_init(|| {
@@ -40,6 +44,13 @@ fn job() -> isize {
 }
 
 /// Put a freshly started child into the kill-on-close job.
+#[cfg(not(windows))]
+pub fn adopt(_child: &std::process::Child) {
+    // macOS: no job objects. The player kills its ffmpeg / yt-dlp children when it stops.
+}
+
+/// Put a freshly started child into the kill-on-close job.
+#[cfg(windows)]
 pub fn adopt(child: &std::process::Child) {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;

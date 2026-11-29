@@ -9,7 +9,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
+#[cfg(windows)]
 use windows::core::PCWSTR;
+#[cfg(windows)]
 use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC, SND_NODEFAULT};
 
 static PLAYING: AtomicBool = AtomicBool::new(false);
@@ -29,6 +31,15 @@ pub fn stop() {
 }
 
 /// A short system notification sound.
+#[cfg(not(windows))]
+pub fn system_sound() {
+    std::thread::spawn(|| {
+        let _ = std::process::Command::new("/usr/bin/afplay").arg("/System/Library/Sounds/Glass.aiff").status();
+    });
+}
+
+/// A short system notification sound.
+#[cfg(windows)]
 pub fn system_sound() {
     let w: Vec<u16> = "Notification.Reminder".encode_utf16().chain([0]).collect();
     unsafe {

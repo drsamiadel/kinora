@@ -3,7 +3,7 @@
 //! statistics and the ayah-of-the-day history. Logic lives in `kinora-faith`; Arabic texts are
 //! drawn as DirectWrite images (`kinora_quran::render`), like the Quran tool.
 
-use super::game::{card, hrow, muted, rtl, Input, InputEvent};
+use super::ui_input::{card, hrow, muted, rtl, Input, InputEvent};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{para, t, tf, v};
 use crate::theme::*;

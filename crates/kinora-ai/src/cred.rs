@@ -1,5 +1,5 @@
 //! API keys, one per provider, in **Windows Credential Manager** (generic credential
-//! `Kinora/AI/<provider>`, this user, this machine) — never in `shell.json` or the logs.
+//! `Kinora/AI/<provider>`, this user, this machine) or the macOS Keychain — never in `shell.json` or the logs.
 //!
 //! [`SecretStore`] abstracts the vault so the logic is testable with [`MemStore`].
 
@@ -133,7 +133,119 @@ impl SecretStore for WinCred {
     }
 }
 
-#[cfg(not(windows))]
+/// macOS: the login Keychain (generic password, service = the target, account `Kinora`).
+/// Items Kinora creates are readable by Kinora without a prompt.
+#[cfg(target_os = "macos")]
+mod keychain {
+    use std::ffi::c_void;
+
+    type OSStatus = i32;
+    const NOT_FOUND: OSStatus = -25300; // errSecItemNotFound
+    const ACCOUNT: &str = "Kinora";
+
+    #[link(name = "Security", kind = "framework")]
+    extern "C" {
+        fn SecKeychainFindGenericPassword(kc: *const c_void, sl: u32, s: *const u8, al: u32, a: *const u8, pl: *mut u32, pd: *mut *mut c_void, item: *mut *const c_void) -> OSStatus;
+        fn SecKeychainAddGenericPassword(kc: *const c_void, sl: u32, s: *const u8, al: u32, a: *const u8, pl: u32, pd: *const c_void, item: *mut *const c_void) -> OSStatus;
+        fn SecKeychainItemModifyAttributesAndData(item: *const c_void, attrs: *const c_void, len: u32, data: *const c_void) -> OSStatus;
+        fn SecKeychainItemDelete(item: *const c_void) -> OSStatus;
+        fn SecKeychainItemFreeContent(attrs: *const c_void, data: *mut c_void) -> OSStatus;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        fn CFRelease(cf: *const c_void);
+    }
+
+    /// (status, item, secret) for `service`.
+    fn find(service: &str, want_data: bool) -> (OSStatus, *const c_void, Option<String>) {
+        let mut len = 0u32;
+        let mut data: *mut c_void = std::ptr::null_mut();
+        let mut item: *const c_void = std::ptr::null();
+        // SAFETY: lengths match the buffers; data is freed with SecKeychainItemFreeContent.
+        let st = unsafe {
+            SecKeychainFindGenericPassword(
+                std::ptr::null(),
+                service.len() as u32,
+                service.as_ptr(),
+                ACCOUNT.len() as u32,
+                ACCOUNT.as_ptr(),
+                if want_data { &mut len } else { std::ptr::null_mut() },
+                if want_data { &mut data } else { std::ptr::null_mut() },
+                &mut item,
+            )
+        };
+        let secret = (st == 0 && want_data && !data.is_null()).then(|| unsafe {
+            let bytes = std::slice::from_raw_parts(data as *const u8, len as usize).to_vec();
+            SecKeychainItemFreeContent(std::ptr::null(), data);
+            String::from_utf8(bytes).unwrap_or_default()
+        });
+        (st, item, secret)
+    }
+
+    pub fn read(service: &str) -> Option<String> {
+        let (st, item, secret) = find(service, true);
+        if !item.is_null() {
+            unsafe { CFRelease(item) };
+        }
+        (st == 0).then_some(secret).flatten().filter(|s| !s.is_empty())
+    }
+
+    pub fn write(service: &str, secret: &str) -> Result<(), String> {
+        let (st, item, _) = find(service, false);
+        let r = if st == 0 && !item.is_null() {
+            let r = unsafe { SecKeychainItemModifyAttributesAndData(item, std::ptr::null(), secret.len() as u32, secret.as_ptr() as *const c_void) };
+            unsafe { CFRelease(item) };
+            r
+        } else {
+            unsafe {
+                SecKeychainAddGenericPassword(
+                    std::ptr::null(),
+                    service.len() as u32,
+                    service.as_ptr(),
+                    ACCOUNT.len() as u32,
+                    ACCOUNT.as_ptr(),
+                    secret.len() as u32,
+                    secret.as_ptr() as *const c_void,
+                    std::ptr::null_mut(),
+                )
+            }
+        };
+        if r == 0 {
+            Ok(())
+        } else {
+            Err(format!("Keychain error {r}"))
+        }
+    }
+
+    pub fn delete(service: &str) -> Result<(), String> {
+        let (st, item, _) = find(service, false);
+        if st == NOT_FOUND || item.is_null() {
+            return Ok(());
+        }
+        let r = unsafe { SecKeychainItemDelete(item) };
+        unsafe { CFRelease(item) };
+        if r == 0 {
+            Ok(())
+        } else {
+            Err(format!("Keychain error {r}"))
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl SecretStore for WinCred {
+    fn read(&self, target: &str) -> Option<String> {
+        keychain::read(target)
+    }
+    fn write(&self, target: &str, secret: &str) -> Result<(), String> {
+        keychain::write(target, secret)
+    }
+    fn delete(&self, target: &str) -> Result<(), String> {
+        keychain::delete(target)
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 impl SecretStore for WinCred {
     fn read(&self, _: &str) -> Option<String> {
         None

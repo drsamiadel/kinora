@@ -19,27 +19,39 @@
 //! On Windows 11 the classic items sit under "Show more options" (top level when the user turned
 //! on the classic menu in the Tweaks tool). The first level of the new menu needs a packaged
 //! `IExplorerCommand` handler: [`modern`] (off by default).
-#![cfg(windows)]
 #![warn(missing_docs)]
 
+// Only the route format ([`actions`]) is platform-neutral; the menu itself is Windows-only.
 pub mod actions;
+#[cfg(windows)]
 pub mod cli;
+#[cfg(windows)]
 pub mod ipc;
+#[cfg(windows)]
 pub mod layout;
+#[cfg(windows)]
 pub mod menu;
+#[cfg(windows)]
 pub mod modern;
+#[cfg(windows)]
 pub mod module;
+#[cfg(windows)]
 pub mod openwith;
+#[cfg(windows)]
 #[path = "../../kinora-shellext/src/selection.rs"]
 pub mod selection;
+#[cfg(windows)]
 #[path = "../../kinora-shellext/src/ids.rs"]
 pub mod shellext_ids;
 
+#[cfg(windows)]
 pub use cli::cli;
 
+#[cfg(windows)]
 use kinora_shell_core::Module;
 
 /// Shell-thread modules of this crate, started by the app inside `runtime::spawn_with`.
+#[cfg(windows)]
 pub fn modules() -> Vec<Box<dyn Module>> {
     vec![Box::new(module::ExplorerModule::default())]
 }

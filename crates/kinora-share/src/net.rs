@@ -104,8 +104,31 @@ pub fn score(name: &str, if_type: u32, gateway: bool, ip: Ipv4Addr) -> i32 {
 #[cfg(windows)]
 pub use win::{adapters, set_private};
 
+/// macOS / other systems: the address the system would use to reach the internet (a UDP
+/// "connect" sends nothing), on its /24. Wi-Fi or Ethernet with a gateway in practice.
+#[cfg(not(windows))]
+pub fn adapters() -> Vec<Lan> {
+    let probe = || -> Option<Ipv4Addr> {
+        let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+        // Any routable address works; nothing is sent.
+        s.connect("192.0.2.1:9").ok()?;
+        match s.local_addr().ok()?.ip() {
+            std::net::IpAddr::V4(ip) if is_lan_ip(ip) => Some(ip),
+            _ => None,
+        }
+    };
+    probe()
+        .map(|ip| vec![Lan { ip, prefix: 24, name: "Wi-Fi".into(), guid: String::new(), gateway: true, if_type: 71, category: None }])
+        .unwrap_or_default()
+}
+
+/// Switching the network category is a Windows concept.
+#[cfg(not(windows))]
+pub fn set_private(_guid: &str) -> Result<(), String> {
+    Err("Not available on this system".into())
+}
+
 /// The best adapter to share on.
-#[cfg(windows)]
 pub fn best() -> Option<Lan> {
     adapters().into_iter().next()
 }

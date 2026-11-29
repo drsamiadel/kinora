@@ -2,7 +2,7 @@
 //! lossless, AVIF), keep or strip EXIF, output next to the originals (with a suffix) or into a
 //! folder; progress and before / after sizes. Logic: `kinora_files::images` (background thread).
 
-use super::clean::{hrow, note, row_shell, text_col};
+use super::ui_rows::{hrow, note, row_shell, text_col};
 use super::rename::{caption, drop_zone, expand_dropped, page_head, panel, rtl, small, status_line, stepper, watch_signal};
 use super::{Group, ToolInfo};
 use crate::rtl_text::{t, tf, v};

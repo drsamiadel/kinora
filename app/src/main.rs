@@ -17,20 +17,16 @@ mod text_edit;
 mod theme;
 mod titlebar;
 mod toast;
-// The Windows PC toolkit: hub, tools, elevation, single instance, PDF reader, AI confirmations.
+// Windows only: elevation, single instance (macOS: LaunchServices), AI action confirmations.
 #[cfg(windows)]
 mod agent_confirm;
 #[cfg(windows)]
 mod elevation;
-#[cfg(windows)]
 mod hub;
-#[cfg(windows)]
 mod hub_search;
 #[cfg(windows)]
 mod instance;
-#[cfg(windows)]
 mod pdf;
-#[cfg(windows)]
 mod tools;
 // macOS: app start-up, the notch around the hardware notch, the menu-bar item.
 #[cfg(target_os = "macos")]
@@ -532,13 +528,11 @@ fn sync_autostart() {
 /// Only one studio window exists at a time: the editors switch / reuse it (see `studio`).
 pub fn open_project(p: &str, cx: &mut App) -> bool {
     // A `.pdf` path (command line, second launch, Explorer) opens the PDF reader.
-    #[cfg(windows)]
     if kinora_pdf::is_pdf(p) {
         pdf::open_reader(p, cx);
         return true;
     }
     // An archive ("Open with → Kinora", command line) opens in the Archives tool.
-    #[cfg(windows)]
     if kinora_archive::is_archive(p) && std::path::Path::new(p).is_file() {
         tools::archives::open_archive(cx, p);
         return true;
@@ -636,18 +630,38 @@ fn handle(cmd: UiCmd, cx: &mut App) {
 #[cfg(not(windows))]
 fn handle(cmd: UiCmd, cx: &mut App) {
     match cmd {
-        // No hub on macOS: Kinora's home is the recorder window.
-        UiCmd::OpenHub => launcher::open_recorder(cx, false),
+        UiCmd::OpenHub => hub::open(cx, None),
         UiCmd::OpenSettings(page) => settings_ui::open(cx, &page),
         UiCmd::OpenTool(id) => match id.as_str() {
+            "record" | "recorder" | "screen" => launcher::open_recorder(cx, false),
+            "audio" | "audio-studio" => launcher::open_recorder(cx, true),
             "settings" => settings_ui::open(cx, ""),
             "record-start" => launcher::start_recording(cx),
             "record-area" => launcher::pick_area_and_record(cx),
             "record-toggle" => launcher::toggle_recording(cx),
             "record-pause" => launcher::toggle_recording_pause(cx),
-            "audio" | "audio-studio" => launcher::open_recorder(cx, true),
+            id if id.starts_with("pdf:") => pdf::open_reader(&id[4..], cx),
+            // File tools (kinora-files): `rename:` / `images:` / `compress:` / `pdfmerge:` + `|`-joined paths.
+            x if x.starts_with("rename:") => tools::rename::open_request(cx, x),
+            x if x.starts_with("images:") => tools::images::open_request(cx, x),
+            x if x.starts_with("compress:") => tools::compress::open_request(cx, x),
+            x if x.starts_with("pdfmerge:") => tools::pdftools::open_request(cx, x),
+            x if tools::archives::handles(x) => tools::archives::open_request(cx, x),
+            x if x.starts_with("send:") => tools::share::open_request(cx, x),
+            // Downloads: silent ones show their progress in the notch when it can, else the page.
+            x if kinora_downloads::quick::handles(x) => {
+                if !kinora_downloads::quick::silent_ok() {
+                    tools::downloads::open_request(cx, &kinora_downloads::quick::to_foreground(x));
+                } else if let Err(e) = kinora_downloads::quick::start_route(x) {
+                    log::warn!("downloads: {e}");
+                }
+            }
+            x if x.starts_with(kinora_downloads::FILE_PREFIX) || x.starts_with(kinora_downloads::VIDEO_PREFIX) => tools::downloads::open_request(cx, x),
+            x if x.starts_with(kinora_listen::PREFIX) => {
+                kinora_listen::handle_request(x);
+            }
             x if x.starts_with("captions:") => editor::open_with_captions(std::path::PathBuf::from(&x["captions:".len()..]), cx),
-            _ => launcher::open_recorder(cx, false),
+            _ => hub::open(cx, Some(&id)),
         },
         UiCmd::Recorder { audio } => launcher::open_recorder(cx, audio),
         UiCmd::Notify { title, text, important } => {
@@ -659,7 +673,7 @@ fn handle(cmd: UiCmd, cx: &mut App) {
         }
         UiCmd::OpenPath(p) => {
             if !open_project(&p, cx) {
-                launcher::open_recorder(cx, false);
+                hub::open(cx, None);
             }
         }
         UiCmd::Setting(key) => on_setting(&key, cx),
@@ -696,10 +710,10 @@ fn on_setting(key: &str, cx: &mut App) {
     settings_ui::changed(cx, key);
 }
 
-/// The hub window closed: without a tray icon there is no way back, so quit.
-#[cfg(windows)]
+/// The hub window closed: without a tray icon there is no way back, so quit (Windows; on macOS
+/// the recorder, the menu bar and the Dock icon remain).
 pub fn hub_closed(cx: &mut App) {
-    if !tray_enabled() {
+    if cfg!(windows) && !tray_enabled() {
         cx.defer(quit_app);
     }
 }

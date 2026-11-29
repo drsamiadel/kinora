@@ -28,7 +28,6 @@
 //! Extraction never follows or creates links, never writes outside the chosen folder, never
 //! overwrites without asking ([`extract::Ask`]), and writes each file to a temporary name first
 //! (a cancelled or failed file leaves nothing half-written behind).
-#![cfg(windows)]
 #![warn(missing_docs)]
 
 pub mod create;
@@ -48,7 +47,7 @@ pub use list::{list, Entry, Listing};
 
 // UnRAR's `GetRnd` (crypt.cpp) calls CryptGenRandom & co. from advapi32, which `unrar_sys`
 // does not link itself.
-#[cfg(feature = "rar")]
+#[cfg(all(feature = "rar", windows))]
 #[link(name = "advapi32")]
 unsafe extern "system" {}
 
@@ -114,6 +113,15 @@ impl From<std::io::Error> for Error {
 
 /// Run `f` with this thread at background priority (low CPU and I/O priority), restoring the
 /// normal priority afterwards. Every archive operation of the view goes through it.
+#[cfg(not(windows))]
+pub fn low_priority<T>(f: impl FnOnce() -> T) -> T {
+    // macOS: utility QoS would need pthread_set_qos_class_self_np; archives run on their own
+    // worker threads already, so just run.
+    f()
+}
+
+/// See the macOS version above.
+#[cfg(windows)]
 pub fn low_priority<T>(f: impl FnOnce() -> T) -> T {
     use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END};
     let began = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) }.is_ok();
