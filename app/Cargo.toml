@@ -46,6 +46,7 @@ kinora-listen = { path = "../crates/kinora-listen" }
 kinora-captions = { path = "../crates/kinora-captions" }
 kinora-bridge = { path = "../crates/kinora-bridge" }
 kinora-hints = { path = "../crates/kinora-hints" }
+kinora-update = { path = "../crates/kinora-update" }
 kinora-agent = { path = "../crates/kinora-agent" }
 kinora-assistant = { path = "../crates/kinora-assistant" }
 kinora-automations = { path = "../crates/kinora-automations" }

@@ -202,9 +202,14 @@ pub fn register_general() {
             settings::button("Export settings…", || crate::send(UiCmd::ExportSettings)),
             settings::button("Import settings…", || crate::send(UiCmd::ImportSettings)),
             settings::header("Kinora"),
-            settings::note("Kinora 0.1.1 — everything Kinora changes in Windows goes back to normal when you quit."),
+            settings::live_note("Version", || {
+                kinora_shell_core::trf!("Kinora %s — everything Kinora changes in Windows goes back to normal when you quit.", env!("CARGO_PKG_VERSION"))
+            }),
             settings::button("Quit Kinora", || crate::send(UiCmd::Quit)),
-        ],
+        ]
+        .into_iter()
+        .chain(kinora_update::settings_items())
+        .collect(),
     );
 }
 

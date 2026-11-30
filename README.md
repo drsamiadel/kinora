@@ -220,6 +220,7 @@ A companion extension for Chrome and Edge (`browser-extension/`), controlled fro
 1. Download `Kinora.zip` from the [latest release](https://github.com/drsamiadel/kinora/releases/latest).
 2. Extract it anywhere (for example `C:\Kinora`) and run `kinora.exe`.
 3. FFmpeg is included in the `bin` folder; recording, editing, compression and captions use it automatically.
+4. Updates install from inside Kinora: when a new version is out, the notch asks you, then Kinora downloads a small update package (without FFmpeg) and restarts.
 
 Requirements: Windows 10 2004 or newer (Windows 11 recommended), x64.
 
@@ -245,6 +246,7 @@ Every shortcut can be changed in Settings.
 ## Privacy
 
 - No telemetry, no account, no ads.
+- Once a day Kinora asks GitHub whether a new version is out (Settings → General → Check for updates). It installs nothing until you press **Update now**.
 - Settings, screen time and history live in `%APPDATA%\Kinora`, and notes in `Documents\Kinora Notes`.
 - Speech-to-text, OCR, captions and prayer times run locally.
 - The assistant and smart PDF help talk to an AI provider **only** if you add one, and you can choose to send only "done / failed" instead of tool results.
