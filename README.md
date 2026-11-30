@@ -34,6 +34,7 @@
 - [Productivity](#productivity)
 - [Wellbeing and faith](#wellbeing-and-faith)
 - [Browser extension](#browser-extension)
+- [All features at a glance](#all-features-at-a-glance)
 - [Install](#install)
 - [Default shortcuts](#default-shortcuts)
 - [Privacy](#privacy)
@@ -197,6 +198,22 @@ A companion extension for Chrome and Edge (`browser-extension/`), controlled fro
 - **Download with Kinora** for files, videos and YouTube (including audio only).
 - Save all the images on a page, and copy text from images (OCR).
 - **Focus tools**: block distracting sites, hide feeds, shorts and recommendations, and set limits — switched on from the app or the notch.
+
+## All features at a glance
+
+| Area | Tools |
+|---|---|
+| **Notch** | Live activities (now playing, timers, stopwatch, alarms, Pomodoro focus, recording, downloads, Quran, YouTube audio) · quick actions you choose · tasks · quick note · focus tools · "Kinora can help" suggestions · attached or floating style, sizes, opacity, per-monitor |
+| **Media** | Screen recorder (display, window, area, webcam, mic, system audio) · studio editor (auto zoom, cursor smoothing, click and key overlays, backgrounds, webcam bubble, text, blur / pixelate / highlight, cuts) · offline auto captions (Arabic, English) · MP4 / GIF export with bitrate control · audio studio · screenshots with annotations, OCR and colour picker · compress videos · Quran player |
+| **Assistant** | Offline speech-to-text (Arabic, English) · "Kinora" wake word · typed requests in the notch · confirmation for risky actions · 10+ AI providers or your Claude Code subscription · MCP server · automations |
+| **Games & performance** | Game Mode (auto-detect, priority, power plan, Do Not Disturb, timer resolution, free RAM, overlay) · app profiles · startup apps · what's slowing my PC · network (throughput, per-app traffic, speed test, DNS switcher, game ping) · temperatures & health (GPU, CPU, RAM, disk SMART, battery) · undoable Windows tweaks |
+| **Cleaning & disk** | Cleaner (caches, temp, crash dumps, old app versions, updaters, game logs) · big items · developer build folders and git worktrees · disk space map · uninstaller with leftover cleanup |
+| **Productivity** | Download manager (multi-connection, resume, queue, speed limit, video and playlist downloads) · archives (ZIP, 7z, RAR, TAR, GZ, XZ, BZ2, ZST) · clipboard history · quick search · text expander · automations · window tools and snap layouts · workspaces · notes · PDF reader and tools · image tools · send to phone |
+| **Developer & files** | Bulk renamer · downloads organizer · Explorer context-menu entry · developer tools (ports and their programs, dev servers, hosts file, environment variables) |
+| **Wellbeing & faith** | Screen time per app and site · eye care and posture breaks · prayer times, Hijri date, adhan, adhkar, tasbeeh, ayah of the day |
+| **Audio** | Mic mute hotkey and indicator · push-to-talk · audio device hotkeys · per-app volume · YouTube audio-only listening |
+| **Browser extension** | Download with Kinora (files, videos, YouTube, audio only) · save page images · OCR · focus tools (block sites, hide feeds and shorts, limits) |
+| **Everywhere** | One hub with deep search across tools, settings and notes · collapsible groups · English, Arabic (RTL) and Turkish · runs as administrator on request · everything Kinora changes in Windows can be undone |
 
 ## Install
 
