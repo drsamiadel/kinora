@@ -25,6 +25,50 @@ use windows_capture::settings::{
 type Shared = Arc<Mutex<Option<Instant>>>;
 type FrameMsg = Option<(f64, Vec<u8>)>;
 
+/// The optional capture-session settings Kinora wants, limited to what the running Windows
+/// supports. `windows-capture` refuses to start a session that asks for an unsupported one
+/// (e.g. hiding the yellow border needs `IsBorderRequired`, missing on Windows 10 and early
+/// Windows 11), which made recording fail with `BorderConfigUnsupported` (issue #1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct CaptureOptions {
+    cursor: CursorCaptureSettings,
+    border: DrawBorderSettings,
+    interval: MinimumUpdateIntervalSettings,
+}
+
+/// What this Windows build can do (see [`CaptureOptions::choose`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Support {
+    cursor: bool,
+    border: bool,
+    interval: bool,
+}
+
+impl CaptureOptions {
+    /// Hide the cursor (Kinora draws its own), hide the border and cap the frame rate where
+    /// Windows allows it; otherwise keep Windows' default for that setting.
+    fn choose(s: Support, interval: std::time::Duration) -> Self {
+        CaptureOptions {
+            cursor: if s.cursor { CursorCaptureSettings::WithoutCursor } else { CursorCaptureSettings::Default },
+            border: if s.border { DrawBorderSettings::WithoutBorder } else { DrawBorderSettings::Default },
+            interval: if s.interval { MinimumUpdateIntervalSettings::Custom(interval) } else { MinimumUpdateIntervalSettings::Default },
+        }
+    }
+
+    fn for_this_windows(interval: std::time::Duration) -> Self {
+        use windows_capture::graphics_capture_api::GraphicsCaptureApi as Api;
+        let s = Support {
+            cursor: Api::is_cursor_settings_supported().unwrap_or(false),
+            border: Api::is_border_settings_supported().unwrap_or(false),
+            interval: Api::is_minimum_update_interval_supported().unwrap_or(false),
+        };
+        if !(s.cursor && s.border && s.interval) {
+            log::info!("screen capture: this Windows lacks some options, using defaults for them ({s:?})");
+        }
+        Self::choose(s, interval)
+    }
+}
+
 pub struct Flags {
     tx: Sender<FrameMsg>,
     first: Shared,
@@ -142,12 +186,13 @@ impl ScreenRecorder {
         })?;
 
         let interval = std::time::Duration::from_micros(1_000_000 / fps as u64 - 500);
+        let opts = CaptureOptions::for_this_windows(interval);
         let settings = Settings::new(
             monitor,
-            CursorCaptureSettings::WithoutCursor,
-            DrawBorderSettings::WithoutBorder,
+            opts.cursor,
+            opts.border,
             SecondaryWindowSettings::Default,
-            MinimumUpdateIntervalSettings::Custom(interval),
+            opts.interval,
             DirtyRegionSettings::Default,
             ColorFormat::Bgra8,
             Flags { tx: tx.clone(), first: first.clone(), width: w, height: h },
@@ -189,5 +234,35 @@ impl ScreenRecorder {
 
     pub fn stop(self) -> Result<()> {
         self.stop_and_times().map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn unsupported_options_fall_back_to_defaults() {
+        let d = Duration::from_millis(16);
+        let all = CaptureOptions::choose(Support { cursor: true, border: true, interval: true }, d);
+        assert_eq!(all.cursor, CursorCaptureSettings::WithoutCursor);
+        assert_eq!(all.border, DrawBorderSettings::WithoutBorder);
+        assert_eq!(all.interval, MinimumUpdateIntervalSettings::Custom(d));
+
+        // Windows 10: no IsBorderRequired / MinUpdateInterval (issue #1).
+        let w10 = CaptureOptions::choose(Support { cursor: true, border: false, interval: false }, d);
+        assert_eq!(w10.cursor, CursorCaptureSettings::WithoutCursor);
+        assert_eq!(w10.border, DrawBorderSettings::Default);
+        assert_eq!(w10.interval, MinimumUpdateIntervalSettings::Default);
+
+        let none = CaptureOptions::choose(Support { cursor: false, border: false, interval: false }, d);
+        assert_eq!(none.cursor, CursorCaptureSettings::Default);
+    }
+
+    /// The options this PC gets: `cargo test -p kinora-capture -- --nocapture this_windows`.
+    #[test]
+    fn this_windows() {
+        println!("{:?}", CaptureOptions::for_this_windows(Duration::from_millis(16)));
     }
 }
