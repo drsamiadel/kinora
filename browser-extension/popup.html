@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Kinora</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon32.png" alt="" width="24" height="24" />
+      <h1 data-i18n="extName"></h1>
+      <span id="status" class="pill" data-i18n="statusChecking"></span>
+    </header>
+
+    <section id="setup" hidden>
+      <p data-i18n="setupIntro"></p>
+      <ol>
+        <li data-i18n="setupStep1"></li>
+        <li data-i18n="setupStep2"></li>
+      </ol>
+    </section>
+
+    <section id="perm" class="banner" hidden>
+      <p data-i18n="permIntro"></p>
+      <p id="permList" class="muted small"></p>
+      <div class="row end"><button id="permGrant" class="primary" data-i18n="permGrant"></button></div>
+    </section>
+
+    <section id="focusBox" class="banner soft" hidden>
+      <p id="focusLine"></p>
+      <p id="limitLine"></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="sectionPage"></h2>
+      <div class="grid">
+        <button id="images" data-i18n="actImages"></button>
+        <button id="fullShot" data-i18n="actFullShot"></button>
+        <button id="visibleShot" data-i18n="actVisibleShot"></button>
+        <button id="video" data-i18n="actVideo"></button>
+        <button id="listen" data-i18n="actListen"></button>
+        <button id="phone" data-i18n="actPhone"></button>
+        <button id="note" data-i18n="actNote"></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="sectionAi"></h2>
+      <div class="grid">
+        <button id="aiSummarize" data-i18n="actSummarize"></button>
+        <button id="aiTranslate" data-i18n="actTranslate"></button>
+        <button id="aiExplain" data-i18n="actExplain"></button>
+      </div>
+      <div id="aiBox" class="result" hidden>
+        <div class="result-head">
+          <strong id="aiTitle"></strong>
+          <span id="aiModel" class="muted"></span>
+        </div>
+        <div id="aiText" class="result-text"></div>
+        <div class="row end">
+          <button id="aiCopy" class="primary" data-i18n="copy"></button>
+          <button id="aiClose" data-i18n="close"></button>
+        </div>
+      </div>
+      <p class="muted small" data-i18n="aiPrivacy"></p>
+    </section>
+
+    <section class="settings-row">
+      <p class="muted small" data-i18n="settingsInKinora"></p>
+      <button id="openSettings" data-i18n="openSettings"></button>
+    </section>
+
+    <footer id="msg" role="status" aria-live="polite"></footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

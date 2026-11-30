@@ -1,0 +1,52 @@
+[
+  {
+    "name": "audio stream: range, rn and rbuf removed, the rest kept as is",
+    "in": "https://rr3---sn-4g5e6nzz.googlevideo.com/videoplayback?expire=1764300000&ei=abc&ip=1.2.3.4&id=o-AB12&itag=251&source=youtube&mime=audio%2Fwebm&gir=yes&clen=3456789&dur=210.5&lmt=1700000000000&keepalive=yes&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Cmime&sig=AJfQdSs~x_y%3D%3D&range=0-65535&rn=3&rbuf=0&alr=yes",
+    "out": "https://rr3---sn-4g5e6nzz.googlevideo.com/videoplayback?expire=1764300000&ei=abc&ip=1.2.3.4&id=o-AB12&itag=251&source=youtube&mime=audio%2Fwebm&gir=yes&clen=3456789&dur=210.5&lmt=1700000000000&keepalive=yes&sparams=expire%2Cei%2Cip%2Cid%2Citag%2Csource%2Cmime&sig=AJfQdSs~x_y%3D%3D&alr=yes"
+  },
+  {
+    "name": "audio/mp4 with ump, no range",
+    "in": "https://rr1---sn-x.googlevideo.com/videoplayback?itag=140&mime=audio/mp4&ump=1&srfvp=1&n=xyz",
+    "out": "https://rr1---sn-x.googlevideo.com/videoplayback?itag=140&mime=audio/mp4&n=xyz"
+  },
+  {
+    "name": "video stream is left alone",
+    "in": "https://rr3---sn-4g5e6nzz.googlevideo.com/videoplayback?itag=248&mime=video%2Fwebm&range=0-1000",
+    "out": null
+  },
+  {
+    "name": "no mime parameter (SABR / POST streaming)",
+    "in": "https://rr3---sn-4g5e6nzz.googlevideo.com/videoplayback?sabr=1&rn=1",
+    "out": null
+  },
+  {
+    "name": "other host",
+    "in": "https://evil.example/videoplayback?mime=audio%2Fwebm&range=0-1",
+    "out": null
+  },
+  {
+    "name": "lookalike host",
+    "in": "https://googlevideo.com.evil.example/videoplayback?mime=audio%2Fwebm",
+    "out": null
+  },
+  {
+    "name": "userinfo trick",
+    "in": "https://x.googlevideo.com@evil.example/videoplayback?mime=audio%2Fwebm",
+    "out": null
+  },
+  {
+    "name": "other path",
+    "in": "https://rr3---sn-x.googlevideo.com/generate_204?mime=audio%2Fwebm",
+    "out": null
+  },
+  {
+    "name": "not a URL",
+    "in": "javascript:alert(1)",
+    "out": null
+  },
+  {
+    "name": "upper-case scheme and mime value",
+    "in": "HTTPS://rr5---sn-y.googlevideo.com/videoplayback?mime=AUDIO%2FWEBM&rbuf=4096&a=1",
+    "out": "https://rr5---sn-y.googlevideo.com/videoplayback?mime=AUDIO%2FWEBM&a=1"
+  }
+]

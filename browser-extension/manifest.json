@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "Kinora",
+  "description": "__MSG_extDescription__",
+  "version": "0.2.0",
+  "default_locale": "en",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnHTezC+dD8Rro1x2ASgjGopguILI+M5OCoddyCEhGuxvzOx4HTRk2Q9zQBrfaq51U3+LZiJacaWllkz3mTozRmNHJO9qfvpfHiHeC6NZIkKBOyxwWGEGxZXZ2AdkOEb0zCTEMsiw9aztNutLiXnqZVij+8l64ZA+Dyc9yZl6ZOE6ulHrHCqiZsIZ1j0Qle/n47w+0XjQiJVpTNt12GGxNbchNaL8X8IFTItTm0UKCXnMNO5Gr6blHwK/tinoP5RRYcu1eNbPrp7tz7P4KEXnNaEXHSFOztlNwZsNHGevT+dYuBWEZK1thyujC1Og7bCElG0sGJXMfNFkbgahcV6sCwIDAQAB",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "__MSG_extName__",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["contextMenus", "activeTab", "scripting", "nativeMessaging", "downloads", "storage", "alarms", "idle"],
+  "optional_permissions": ["webRequest", "tabs"],
+  "optional_host_permissions": [
+    "*://*.youtube.com/*",
+    "*://*.googlevideo.com/*",
+    "*://*.instagram.com/*",
+    "*://*.facebook.com/*",
+    "*://*.tiktok.com/*",
+    "*://*.x.com/*",
+    "*://*.twitter.com/*",
+    "*://*.reddit.com/*"
+  ]
+}

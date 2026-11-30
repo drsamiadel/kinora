@@ -1,0 +1,30 @@
+[package]
+name = "kinora-assistant"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora assistant: listens (Arabic + English, offline whisper speech-to-text) or reads typed text and uses Kinora's agent tools through the user's AI provider (tool calling, confirmation for risky actions)"
+
+[dependencies]
+kinora-shell-core = { path = "../kinora-shell-core" }
+kinora-ai = { path = "../kinora-ai" }
+kinora-agent = { path = "../kinora-agent" }
+kinora-captions = { path = "../kinora-captions" }
+cpal = "0.18"
+log.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-collections = "0.3"
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Foundation_Collections",
+  "Globalization",
+  "Media_SpeechRecognition",
+  "Win32_Foundation",
+  "Win32_Media_Audio",
+  "Win32_Media_Speech",
+  "Win32_System_Com",
+  "Win32_System_SystemInformation",
+] }

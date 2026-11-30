@@ -1,0 +1,47 @@
+[package]
+name = "kinora-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora agent tools: a typed tool registry + executor for AI agents (voice/text assistant, MCP clients), the `kinora.exe --mcp` stdio MCP server and the per-user agent pipe"
+
+# Never depend on kinora-notch (or a crate that does): the notch reaches the tools through
+# kinora-shell-core services (`notch_command`, `confirm`), and an assistant UI inside the notch
+# may depend on this crate.
+[dependencies]
+kinora-shell-core = { path = "../kinora-shell-core" }
+kinora-bridge = { path = "../kinora-bridge" }
+kinora-health = { path = "../kinora-health" }
+kinora-net = { path = "../kinora-net" }
+kinora-productivity = { path = "../kinora-productivity" }
+kinora-faith = { path = "../kinora-faith" }
+kinora-quran = { path = "../kinora-quran" }
+kinora-listen = { path = "../kinora-listen" }
+kinora-downloads = { path = "../kinora-downloads" }
+kinora-notes = { path = "../kinora-notes" }
+kinora-shot = { path = "../kinora-shot" }
+kinora-clean = { path = "../kinora-clean" }
+kinora-game = { path = "../kinora-game" }
+kinora-startup = { path = "../kinora-startup" }
+kinora-voice = { path = "../kinora-voice" }
+kinora-tweaks = { path = "../kinora-tweaks" }
+kinora-archive = { path = "../kinora-archive" }
+log.workspace = true
+parking_lot.workspace = true
+serde_json.workspace = true
+windows-future = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Media_Control",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Power",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_Time",
+] }

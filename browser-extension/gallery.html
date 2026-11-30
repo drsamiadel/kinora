@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kinora</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="gallery.css" />
+  </head>
+  <body class="gallery">
+    <header>
+      <img src="icons/icon32.png" alt="" width="24" height="24" />
+      <h1 id="pageTitle"></h1>
+    </header>
+    <div class="bar">
+      <label><span data-i18n="galMinSize"></span> <input type="number" id="minW" min="0" max="10000" step="10" value="100" /> &times; <input type="number" id="minH" min="0" max="10000" step="10" value="100" /> <span data-i18n="unitPx"></span></label>
+      <span class="types">
+        <label><input type="checkbox" data-type="jpg" checked /> JPG</label>
+        <label><input type="checkbox" data-type="png" checked /> PNG</label>
+        <label><input type="checkbox" data-type="webp" checked /> WebP</label>
+        <label><input type="checkbox" data-type="gif" checked /> GIF</label>
+        <label><input type="checkbox" data-type="svg" checked /> SVG</label>
+        <label><input type="checkbox" data-type="other" checked /> <span data-i18n="galOther"></span></label>
+      </span>
+      <span class="grow"></span>
+      <button id="all" data-i18n="galSelectAll"></button>
+      <button id="none" data-i18n="galSelectNone"></button>
+      <button id="save" class="primary"></button>
+      <button id="kinora"></button>
+    </div>
+    <p id="count" class="muted"></p>
+    <main id="grid"></main>
+    <footer id="msg" role="status" aria-live="polite"></footer>
+    <script type="module" src="gallery.js"></script>
+  </body>
+</html>

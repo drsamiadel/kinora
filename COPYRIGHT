@@ -1,0 +1,36 @@
+Kinora — a Windows PC toolkit: screen recorder and studio editor, notch, game mode,
+cleaner, downloads, voice assistant and more.
+Copyright (C) 2026 Sami Adel and Kinora contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program (the LICENSE file).  If not, see
+<https://www.gnu.org/licenses/>.
+
+Additional permission under GNU AGPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining
+it with the UnRAR library by Alexander Roshal / RARLAB (or a modified
+version of that library), containing parts covered by the terms of the
+UnRAR license, the licensors of this Program grant you additional
+permission to convey the resulting work. Corresponding Source for a
+non-source form of such a combination shall include the source code for
+the parts of the UnRAR library used as well as that of the covered work.
+The UnRAR code itself stays under its own license: it may be used to
+handle (extract) RAR archives, and must not be used to develop a
+RAR-compatible archiver or to re-create the RAR compression algorithm.
+
+Third-party code shipped in this repository keeps its own license:
+- third_party/whisper-rs-sys (whisper.cpp / ggml: MIT; the Rust bindings:
+  Unlicense) — see the license files in that folder.
+Binary releases may bundle FFmpeg (GPL build, https://ffmpeg.org) as separate
+programs in the bin folder, with their license file next to them.

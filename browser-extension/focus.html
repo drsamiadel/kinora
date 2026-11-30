@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kinora</title>
+    <link rel="stylesheet" href="focus.css" />
+  </head>
+  <body>
+    <main class="card">
+      <div id="breath" class="breath" aria-hidden="true"><div class="dot"></div></div>
+      <p id="phase" class="phase"></p>
+      <h1 id="title"></h1>
+      <p id="text" class="text"></p>
+      <p id="count" class="count"></p>
+      <div class="row">
+        <button id="close" class="primary" data-i18n="btnCloseTab"></button>
+        <button id="extend" hidden></button>
+        <button id="continue" hidden></button>
+      </div>
+      <p class="small"><button id="settings" class="link" data-i18n="openSettings"></button></p>
+    </main>
+    <script type="module" src="focus.js"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+[package]
+name = "kinora-captions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora auto captions: whisper.cpp (whisper-rs) speech recognition, fully offline; ggml model download on demand; opt-in settings page"
+
+[features]
+default = ["whisper"]
+# Without it the crate builds (no C++ toolchain needed) and `transcribe` reports that the engine is missing.
+whisper = ["dep:whisper-rs"]
+
+[dependencies]
+kinora-project = { path = "../kinora-project" }
+kinora-shell-core = { path = "../kinora-shell-core" }
+anyhow.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+sha2 = "0.10"
+whisper-rs = { version = "0.16", optional = true }

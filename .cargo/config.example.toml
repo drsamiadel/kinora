@@ -1,0 +1,10 @@
+# Optional local Cargo settings: copy to .cargo/config.toml (ignored by git) and adjust.
+#
+# [build]
+# # Keep build output outside the source folder (faster backups / indexers):
+# target-dir = "C:/kinora-target"
+#
+# [env]
+# # whisper-rs-sys (auto captions, voice) builds whisper.cpp with CMake. If CMake is not on
+# # PATH, point at the one that ships with the Visual Studio Build Tools:
+# CMAKE = { value = "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe", force = false }

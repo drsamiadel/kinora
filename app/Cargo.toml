@@ -1,0 +1,65 @@
+[package]
+name = "kinora"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora — PC toolkit: recorder, audio studio, notch, game mode, cleaner and more"
+
+[[bin]]
+name = "kinora"
+path = "src/main.rs"
+
+[dependencies]
+gpui = "0.2.2"
+kinora-project = { path = "../crates/kinora-project" }
+kinora-motion = { path = "../crates/kinora-motion" }
+kinora-capture = { path = "../crates/kinora-capture" }
+kinora-render = { path = "../crates/kinora-render" }
+kinora-media = { path = "../crates/kinora-media" }
+kinora-shell-core = { path = "../crates/kinora-shell-core" }
+kinora-notch = { path = "../crates/kinora-notch" }
+kinora-game = { path = "../crates/kinora-game" }
+kinora-clean = { path = "../crates/kinora-clean" }
+kinora-productivity = { path = "../crates/kinora-productivity" }
+kinora-voice = { path = "../crates/kinora-voice" }
+kinora-quran = { path = "../crates/kinora-quran" }
+kinora-faith = { path = "../crates/kinora-faith" }
+kinora-notes = { path = "../crates/kinora-notes" }
+kinora-net = { path = "../crates/kinora-net" }
+kinora-tweaks = { path = "../crates/kinora-tweaks" }
+kinora-health = { path = "../crates/kinora-health" }
+kinora-startup = { path = "../crates/kinora-startup" }
+kinora-explorer = { path = "../crates/kinora-explorer" }
+kinora-workspaces = { path = "../crates/kinora-workspaces" }
+kinora-pdf = { path = "../crates/kinora-pdf" }
+kinora-ai = { path = "../crates/kinora-ai" }
+kinora-devtools = { path = "../crates/kinora-devtools" }
+kinora-snippets = { path = "../crates/kinora-snippets" }
+kinora-wintools = { path = "../crates/kinora-wintools" }
+kinora-wellbeing = { path = "../crates/kinora-wellbeing" }
+kinora-files = { path = "../crates/kinora-files" }
+kinora-archive = { path = "../crates/kinora-archive" }
+kinora-shot = { path = "../crates/kinora-shot" }
+kinora-share = { path = "../crates/kinora-share" }
+kinora-downloads = { path = "../crates/kinora-downloads" }
+kinora-listen = { path = "../crates/kinora-listen" }
+kinora-captions = { path = "../crates/kinora-captions" }
+kinora-bridge = { path = "../crates/kinora-bridge" }
+kinora-hints = { path = "../crates/kinora-hints" }
+kinora-agent = { path = "../crates/kinora-agent" }
+kinora-assistant = { path = "../crates/kinora-assistant" }
+kinora-automations = { path = "../crates/kinora-automations" }
+anyhow.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+futures = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+raw-window-handle = "0.6"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+ar-reshaper = "1.5"
+unicode-bidi = "0.3"
+
+[build-dependencies]
+winresource = "0.1"

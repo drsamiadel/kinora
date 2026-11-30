@@ -1,0 +1,43 @@
+[package]
+name = "kinora-archive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora archives: browse / extract zip, 7z, rar, tar(.gz/.xz/.bz2/.zst), gz, xz, bz2, zst; create zip, 7z, tar.gz, tar.zst — with zip-slip, symlink and zip-bomb guards"
+
+[dependencies]
+kinora-shell-core = { path = "../kinora-shell-core" }
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+# ZIP read / write: Deflate (zlib-rs, pure Rust), Deflate64, BZip2, LZMA, XZ, PPMd, Zstandard;
+# WinZip AES and ZipCrypto. (MIT)
+zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "deflate64", "lzma", "ppmd", "time", "xz", "zstd"] }
+# 7z read / write in pure Rust: LZMA / LZMA2 / PPMd / BZip2, AES-256 (also encrypted headers). (Apache-2.0)
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["aes256", "bzip2", "compress", "ppmd", "util"] }
+# RAR 4 / RAR 5 extraction: RARLAB's UnRAR C++ source (built by `cc`; crate MIT/Apache-2.0, the
+# bundled UnRAR code under the freeware UnRAR licence: free to use for handling RAR archives, must
+# not be used to make a RAR-compatible archiver or re-create the RAR compression). Optional
+# (`rar` feature, on by default) because that licence is not GPL/AGPL-compatible: see lib.rs.
+unrar = { version = "0.5", optional = true }
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
+# .xz / .tar.xz (pure Rust, the same crate sevenz-rust2 uses for LZMA2). (Apache-2.0)
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz"] }
+# .bz2 / .tar.bz2 (libbz2-rs-sys, pure Rust).
+bzip2 = "0.6"
+# .zst / .tar.zst (zstd C library, built by `cc`; the same version zip uses).
+zstd = "0.14"
+# Old Arabic ZIPs: names in Windows-1256.
+encoding_rs = "0.8"
+
+[features]
+default = ["rar"]
+# RAR extraction through UnRAR (see the licence note above).
+rar = ["dep:unrar"]
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Time", "Win32_Globalization"] }
+
+[dev-dependencies]
+tempfile = "3"

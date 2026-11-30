@@ -1,0 +1,72 @@
+[package]
+name = "kinora-notch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora notch: a pill at the top of the screen with live activities"
+
+[dependencies]
+kinora-shell-core = { path = "../kinora-shell-core" }
+kinora-capture = { path = "../kinora-capture" }
+kinora-faith = { path = "../kinora-faith" }
+kinora-notes = { path = "../kinora-notes" }
+kinora-game = { path = "../kinora-game" }
+kinora-voice = { path = "../kinora-voice" }
+kinora-quran = { path = "../kinora-quran" }
+kinora-listen = { path = "../kinora-listen" }
+kinora-hints = { path = "../kinora-hints" }
+# Downloads activity: the engine's snapshot / change signal, silent starts (`quick`).
+kinora-downloads = { path = "../kinora-downloads" }
+# The assistant card (talk / type, steps, confirm, answer) and its AI settings page id.
+kinora-assistant = { path = "../kinora-assistant" }
+kinora-ai = { path = "../kinora-ai" }
+# Focus panel: the browser extension's settings keys (`config::keys`) and its connection state.
+kinora-bridge = { path = "../kinora-bridge" }
+cpal = "0.18"
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-core = "0.62"
+windows-future = "0.3"
+windows-numerics = "0.3"
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Media",
+  "Media_Control",
+  "Storage",
+  "Storage_Streams",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Graphics_DirectWrite",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_DataExchange",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_Time",
+  "Win32_System_Variant",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+] }

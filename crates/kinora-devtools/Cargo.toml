@@ -1,0 +1,27 @@
+[package]
+name = "kinora-devtools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora developer tools: listening ports with their programs (stop / open), dev servers, hosts file editor, environment variables editor"
+
+[dependencies]
+kinora-shell-core = { path = "../kinora-shell-core" }
+kinora-startup = { path = "../kinora-startup" }
+kinora-net = { path = "../kinora-net" }
+log.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }

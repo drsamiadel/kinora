@@ -1,0 +1,30 @@
+[package]
+name = "kinora-shellext"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora's Windows 11 first-level context-menu entry: an IExplorerCommand COM server (kinora_shellext.dll) loaded from a sparse package"
+
+[lib]
+name = "kinora_shellext"
+crate-type = ["cdylib"]
+
+[dependencies]
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# `#[implement]` expands to `::windows_core::…` paths.
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Ole",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_UI_Shell_PropertiesSystem",
+] }

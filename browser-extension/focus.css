@@ -1,0 +1,133 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f4f7;
+  --fg: #1c1c22;
+  --muted: #6b6b76;
+  --card: #ffffff;
+  --line: #e2e2e8;
+  --accent: #6c5ce7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141418;
+    --fg: #f0f0f4;
+    --muted: #9a9aa6;
+    --card: #1f1f25;
+    --line: #34343d;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.55 system-ui, 'Segoe UI', Tahoma, sans-serif;
+}
+.card {
+  width: min(460px, 100%);
+  padding: 28px 28px 18px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+}
+h1 {
+  margin: 8px 0 6px;
+  font-size: 22px;
+}
+.text {
+  margin: 0 0 6px;
+  color: var(--muted);
+  unicode-bidi: plaintext;
+}
+.count {
+  margin: 4px 0 18px;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+.phase {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--accent);
+  font-weight: 600;
+}
+.breath {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dot {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #a29bfe, var(--accent));
+  animation: breathe 8s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(2);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}
+.row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+button {
+  font: inherit;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.link {
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  font-size: 12.5px;
+}
+.small {
+  margin: 18px 0 0;
+}

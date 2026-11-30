@@ -1,0 +1,26 @@
+# Kinora — Listen in Kinora (Turkish)
+Listen in Kinora = Kinora'da dinle
+Listen to a video = Bir videoyu dinle
+Listen (audio only) = Dinle (yalnızca ses)
+Audio only · about %s MB per minute = Yalnızca ses · dakikada yaklaşık %s MB
+About %s MB per minute = Dakikada yaklaşık %s MB
+Finished = Bitti
+Live = Canlı
+Chapter %d = Bölüm %d
+Reading the playlist… = Oynatma listesi okunuyor…
+Play the playlist = Oynatma listesini çal
+Continue: %s = Devam et: %s
+Paste a video link = Bir video bağlantısı yapıştırın
+Paste the address of a video page (https://…). = Bir video sayfasının adresini yapıştırın (https://…).
+When the installation has finished, press Try again. = Kurulum bitince Tekrar dene'ye basın.
+Plays only the sound of a video page: less data, no browser needed. = Video sayfasının yalnızca sesini çalar: daha az veri, tarayıcı gerekmez.
+ffmpeg is needed to play the audio. = Sesi çalmak için ffmpeg gerekir.
+yt-dlp is needed to read video pages. = Video sayfalarını okumak için yt-dlp gerekir.
+No audio output = Ses çıkışı yok
+Could not start ffmpeg = ffmpeg başlatılamadı
+The stream address stopped working. Try again. = Yayın adresi çalışmayı durdurdu. Tekrar deneyin.
+Playback stopped. = Oynatma durdu.
+Playback stopped = Oynatma durdu
+This address is a playlist. Open one of its videos. = Bu adres bir oynatma listesi. Videolarından birini açın.
+No audio stream was found on this page. = Bu sayfada ses akışı bulunamadı.
+This playlist has no videos Kinora can play. = Bu oynatma listesinde Kinora'nın çalabileceği video yok.

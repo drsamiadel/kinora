@@ -1,0 +1,27 @@
+# Kinora — Quick notes — Türkçe
+Notes = Notlar
+Quick notes = Hızlı notlar
+Quick note = Hızlı not
+New quick note = Yeni hızlı not
+Ctrl+Enter saves, Esc closes = Ctrl+Enter kaydeder, Esc kapatır
+Write quick notes in the notch = Hızlı notları çentikte yaz
+Otherwise the hotkey opens the Notes tool = Aksi halde kısayol Notlar aracını açar
+Open the notes folder = Notlar klasörünü aç
+Notes are Markdown files in Documents\Kinora Notes. = Notlar, Belgeler\Kinora Notes içindeki Markdown dosyalarıdır.
+Search notes… = Notlarda ara…
+New note = Yeni not
+Open folder = Klasörü aç
+Unsaved changes = Kaydedilmemiş değişiklikler
+Saved = Kaydedildi
+Save = Kaydet
+Pin = Sabitle
+Unpin = Sabitlemeyi kaldır
+Delete = Sil
+Cancel = İptal
+Move to the Recycle Bin = Geri Dönüşüm Kutusu'na taşı
+Could not delete the note = Not silinemedi
+Could not save the note = Not kaydedilemedi
+No notes yet. Press the quick note hotkey or click New note. = Henüz not yok. Hızlı not kısayoluna bas veya Yeni not'a tıkla.
+No matching notes = Eşleşen not yok
+Write anything… The first line becomes the title. = Herhangi bir şey yaz… İlk satır başlık olur.
+Ctrl+S saves (changes are also saved automatically). The first line is the title and the file name. = Ctrl+S kaydeder (değişiklikler otomatik olarak da kaydedilir). İlk satır başlık ve dosya adıdır.

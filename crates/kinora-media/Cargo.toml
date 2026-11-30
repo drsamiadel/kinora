@@ -1,0 +1,18 @@
+[package]
+name = "kinora-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kinora-project = { path = "../kinora-project" }
+kinora-motion = { path = "../kinora-motion" }
+kinora-render = { path = "../kinora-render" }
+anyhow.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+cpal = "0.18"
+hound = "3.5"
+serde.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

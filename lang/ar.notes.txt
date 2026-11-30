@@ -1,0 +1,27 @@
+# Kinora — Quick notes — العربية
+Notes = الملاحظات
+Quick notes = ملاحظات سريعة
+Quick note = ملاحظة سريعة
+New quick note = ملاحظة سريعة جديدة
+Ctrl+Enter saves, Esc closes = Ctrl+Enter للحفظ، وEsc للإغلاق
+Write quick notes in the notch = كتابة الملاحظات السريعة في النوتش
+Otherwise the hotkey opens the Notes tool = وإلا يفتح الاختصار أداة الملاحظات
+Open the notes folder = فتح مجلد الملاحظات
+Notes are Markdown files in Documents\Kinora Notes. = الملاحظات ملفات Markdown في المستندات\Kinora Notes.
+Search notes… = ابحث في الملاحظات…
+New note = ملاحظة جديدة
+Open folder = فتح المجلد
+Unsaved changes = تغييرات غير محفوظة
+Saved = محفوظة
+Save = حفظ
+Pin = تثبيت
+Unpin = إلغاء التثبيت
+Delete = حذف
+Cancel = إلغاء
+Move to the Recycle Bin = نقل إلى سلة المحذوفات
+Could not delete the note = تعذّر حذف الملاحظة
+Could not save the note = تعذّر حفظ الملاحظة
+No notes yet. Press the quick note hotkey or click New note. = لا توجد ملاحظات بعد. اضغط اختصار الملاحظة السريعة أو انقر «ملاحظة جديدة».
+No matching notes = لا توجد ملاحظات مطابقة
+Write anything… The first line becomes the title. = اكتب أي شيء… يصبح السطر الأول هو العنوان.
+Ctrl+S saves (changes are also saved automatically). The first line is the title and the file name. = Ctrl+S للحفظ (وتُحفظ التغييرات تلقائيًا أيضًا). السطر الأول هو العنوان واسم الملف.

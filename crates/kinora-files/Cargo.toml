@@ -1,0 +1,38 @@
+[package]
+name = "kinora-files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Kinora file tools: bulk renamer, downloads auto-organizer, image compress/convert/resize, PDF merge/split/rotate/images-to-PDF"
+
+[dependencies]
+kinora-shell-core = { path = "../kinora-shell-core" }
+log.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# EXIF dates for the renamer (JPEG, HEIC, PNG, WebP, TIFF/RAW); pure Rust.
+kamadak-exif = "0.6"
+# Decode everything `image` reads; encode JPEG / PNG / lossless WebP / AVIF (ravif, pure Rust).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico", "rayon"] }
+# Lossy WebP (libwebp, built from source by the `cc` crate; no system library needed).
+webp = { version = "0.3", default-features = false }
+# Same version as kinora-pdf (through pdf-extract).
+lopdf = { version = "0.42", default-features = false }
+flate2 = "1"
+unicode-normalization = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+] }
+
+[dev-dependencies]
+tempfile = "3"

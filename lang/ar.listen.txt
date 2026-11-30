@@ -1,0 +1,26 @@
+# Kinora — Listen in Kinora (Arabic)
+Listen in Kinora = الاستماع في Kinora
+Listen to a video = استمع إلى فيديو
+Listen (audio only) = استماع (الصوت فقط)
+Audio only · about %s MB per minute = الصوت فقط · نحو %s ميغابايت في الدقيقة
+About %s MB per minute = نحو %s ميغابايت في الدقيقة
+Finished = انتهى
+Live = مباشر
+Chapter %d = الفصل %d
+Reading the playlist… = جارٍ قراءة قائمة التشغيل…
+Play the playlist = تشغيل قائمة التشغيل
+Continue: %s = متابعة: %s
+Paste a video link = الصق رابط فيديو
+Paste the address of a video page (https://…). = الصق عنوان صفحة فيديو (https://…).
+When the installation has finished, press Try again. = عند انتهاء التثبيت اضغط «حاول مجددًا».
+Plays only the sound of a video page: less data, no browser needed. = يشغّل صوت صفحة الفيديو فقط: بيانات أقل ودون الحاجة إلى متصفح.
+ffmpeg is needed to play the audio. = يلزم ffmpeg لتشغيل الصوت.
+yt-dlp is needed to read video pages. = يلزم yt-dlp لقراءة صفحات الفيديو.
+No audio output = لا يوجد جهاز لإخراج الصوت
+Could not start ffmpeg = تعذّر تشغيل ffmpeg
+The stream address stopped working. Try again. = توقف عنوان البث عن العمل. حاول مجددًا.
+Playback stopped. = توقف التشغيل.
+Playback stopped = توقف التشغيل
+This address is a playlist. Open one of its videos. = هذا العنوان قائمة تشغيل. افتح أحد فيديوهاتها.
+No audio stream was found on this page. = لم يُعثر على صوت في هذه الصفحة.
+This playlist has no videos Kinora can play. = لا تحتوي قائمة التشغيل هذه على فيديوهات يستطيع Kinora تشغيلها.

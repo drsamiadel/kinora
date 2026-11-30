@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = ["app", "crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+
+[workspace.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+
+# whisper-rs-sys with Windows (MSVC) FFI bindings bundled: the crates.io copy ships Linux
+# bindings (their glibc layout checks fail on Windows) and otherwise needs libclang at build time.
+# See the comment at the top of third_party/whisper-rs-sys/build.rs.
+[patch.crates-io]
+whisper-rs-sys = { path = "third_party/whisper-rs-sys" }
+
+[profile.dev]
+debug = 0
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+debug = 0
+lto = "thin"
