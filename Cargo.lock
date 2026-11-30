@@ -3477,7 +3477,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kinora"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "ar-reshaper",
@@ -3519,6 +3519,7 @@ dependencies = [
  "kinora-snippets",
  "kinora-startup",
  "kinora-tweaks",
+ "kinora-update",
  "kinora-voice",
  "kinora-wellbeing",
  "kinora-wintools",
@@ -3534,7 +3535,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-agent"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-archive",
  "kinora-bridge",
@@ -3562,7 +3563,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-ai"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-project",
  "kinora-shell-core",
@@ -3575,7 +3576,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-archive"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "bzip2",
  "crossbeam-channel",
@@ -3596,7 +3597,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-assistant"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "kinora-agent",
@@ -3612,7 +3613,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-automations"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-agent",
  "kinora-downloads",
@@ -3630,7 +3631,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-bridge"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "image",
  "kinora-ai",
@@ -3647,7 +3648,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-captions"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "kinora-project",
@@ -3661,7 +3662,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-capture"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3682,7 +3683,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-clean"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "kinora-shell-core",
@@ -3697,7 +3698,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-devtools"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-net",
  "kinora-shell-core",
@@ -3711,7 +3712,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-downloads"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-project",
  "kinora-shell-core",
@@ -3726,7 +3727,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-explorer"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",
@@ -3736,7 +3737,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-faith"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "kinora-quran",
@@ -3751,7 +3752,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-files"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "flate2",
@@ -3772,7 +3773,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-game"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "kinora-shell-core",
@@ -3786,7 +3787,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-health"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "kinora-shell-core",
@@ -3799,7 +3800,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-hints"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",
@@ -3809,7 +3810,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-listen"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -3826,7 +3827,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-media"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "cpal",
@@ -3843,14 +3844,14 @@ dependencies = [
 
 [[package]]
 name = "kinora-motion"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-project",
 ]
 
 [[package]]
 name = "kinora-net"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",
@@ -3863,7 +3864,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-notch"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -3892,7 +3893,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-notes"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",
@@ -3904,7 +3905,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-pdf"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "image",
  "kinora-ai",
@@ -3923,7 +3924,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-productivity"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "kinora-shell-core",
@@ -3936,7 +3937,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-project"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "log",
@@ -3947,7 +3948,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-quran"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -3964,7 +3965,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-render"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3982,7 +3983,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-share"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crc32fast",
  "getrandom 0.3.4",
@@ -3996,7 +3997,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-shell-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "crossbeam-channel",
  "log",
@@ -4008,7 +4009,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-shellext"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde_json",
  "windows 0.62.2",
@@ -4017,7 +4018,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-shot"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "image",
  "kinora-shell-core",
@@ -4029,7 +4030,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-snippets"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",
@@ -4041,7 +4042,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-startup"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",
@@ -4053,7 +4054,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-tweaks"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-clean",
  "kinora-shell-core",
@@ -4065,8 +4066,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "kinora-update"
+version = "0.1.2"
+dependencies = [
+ "kinora-hints",
+ "kinora-shell-core",
+ "log",
+ "parking_lot",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq",
+ "zip",
+]
+
+[[package]]
 name = "kinora-voice"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -4084,7 +4099,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-wellbeing"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chrono",
  "crossbeam-channel",
@@ -4098,7 +4113,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-wintools"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-health",
  "kinora-net",
@@ -4110,7 +4125,7 @@ dependencies = [
 
 [[package]]
 name = "kinora-workspaces"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "kinora-shell-core",
  "log",

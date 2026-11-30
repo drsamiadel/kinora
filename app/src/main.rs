@@ -294,6 +294,7 @@ fn main() {
         m.extend(kinora_agent::modules());
         m.extend(kinora_assistant::modules());
         m.extend(kinora_automations::modules());
+        m.extend(kinora_update::modules());
         // The assistant / MCP can create automations (add_automation, Confirm risk).
         kinora_agent::set_automation_hooks(kinora_agent::AutomationHooks {
             add: kinora_automations::add_from_value,
@@ -522,6 +523,7 @@ fn handle(cmd: UiCmd, cx: &mut App) {
             "record-toggle" => launcher::toggle_recording(cx),
             "record-pause" => launcher::toggle_recording_pause(cx),
             "clipboard-popup" => tools::clipboard::open_popup(cx),
+            kinora_update::RESTART_ROUTE => restart_after_update(cx),
             "search-popup" => tools::search::open_popup(cx),
             "snap-layouts" => tools::wintools::open_picker(cx),
             id if id.starts_with("pdf:") => pdf::open_reader(&id[4..], cx),
@@ -627,6 +629,20 @@ fn shutdown_shell() {
         h.stop();
     }
     store::save();
+}
+
+/// The update replaced Kinora's files: start the new `kinora.exe` (it waits for this one to
+/// quit, keeping administrator rights when this one has them) and quit.
+fn restart_after_update(cx: &mut App) {
+    let exe = kinora_update::app_exe();
+    let args = elevation::relaunch_args(std::process::id(), None);
+    match std::process::Command::new(&exe).args(args.split_whitespace()).spawn() {
+        Ok(_) => quit_app(cx),
+        Err(e) => {
+            log::warn!("update: could not start the new Kinora: {e}");
+            services::notify_important(&kinora_shell_core::tr("Kinora is updated"), &kinora_shell_core::tr("Quit Kinora and start it again to use the new version."));
+        }
+    }
 }
 
 pub fn quit_app(cx: &mut App) {
