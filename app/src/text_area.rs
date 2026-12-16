@@ -61,7 +61,7 @@ impl TextArea {
     }
 
     /// Insert at the caret (replacing the selection): the placeholder chips.
-    fn push(&mut self, s: &str, cx: &mut Context<Self>) {
+    pub(crate) fn push(&mut self, s: &str, cx: &mut Context<Self>) {
         if self.buf.insert(s) {
             self.changed(cx);
         }

@@ -11,7 +11,9 @@ pub fn main() {
 }
 
 #[cfg(windows)]
-use win::main;
+fn main() {
+    win::main();
+}
 
 #[cfg(windows)]
 mod win {
@@ -124,7 +126,7 @@ impl Module for Demo {
     }
 }
 
-fn main() {
+pub fn main() {
     let shell = runtime::spawn_with(|| vec![Box::new(Demo::default()) as Box<dyn Module>]);
     shell.wait();
     println!("shell stopped");
