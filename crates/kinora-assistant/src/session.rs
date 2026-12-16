@@ -11,7 +11,7 @@
 
 use crate::agent::{self, Brain, Conversation, Hands, Limits, Outcome, StepState, Watch};
 use crate::capture::Recorder;
-use crate::{keys, prompt, speak, EVENT_CHANGED};
+use crate::{keys, prompt, quick, speak, vad, EVENT_CHANGED};
 use kinora_ai::tools::{Reply, ToolDef, Turn};
 use kinora_ai::{Feature, StepError};
 use kinora_captions::Lang;
@@ -192,6 +192,65 @@ pub fn set_holding(h: bool) {
     ST.lock().snap.holding = h;
 }
 
+/// A transcription started during the pause after speech, before the silence rule ends the
+/// request. It is the request's transcript while the user has not spoken since
+/// (`mark` = the detector's `last_loud_ms` when it started).
+struct Early {
+    mark: f32,
+    cancel: Arc<AtomicBool>,
+    result: Arc<Mutex<Option<Result<(String, String), String>>>>,
+}
+
+/// Early transcriptions per request (the user may pause more than once).
+const MAX_EARLY: usize = 3;
+
+impl Early {
+    fn start(samples: Vec<f32>, lang: Lang, mark: f32, gen: u64) -> Early {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let result = Arc::new(Mutex::new(None));
+        let (c, r) = (cancel.clone(), result.clone());
+        let _ = std::thread::Builder::new().name("kinora-assistant-early".into()).spawn(move || {
+            let out = kinora_captions::transcribe_samples(&samples, lang, c.clone());
+            if !c.load(Ordering::SeqCst) {
+                if let Ok((t, _)) = &out {
+                    let mut s = ST.lock();
+                    if s.gen == gen && s.snap.phase == Phase::Listening && !t.trim().is_empty() {
+                        s.snap.heard = t.clone();
+                    }
+                }
+            }
+            *r.lock() = Some(out);
+        });
+        Early { mark, cancel, result }
+    }
+
+    /// The transcript, when it is done.
+    fn peek(&self) -> Option<String> {
+        match &*self.result.lock() {
+            Some(Ok((t, _))) => Some(t.clone()),
+            _ => None,
+        }
+    }
+
+    /// Wait for it (or `cancel`); `None` = failed or cancelled.
+    fn wait(&self, cancel: &AtomicBool) -> Option<(String, String)> {
+        loop {
+            if let Some(r) = self.result.lock().as_ref() {
+                return r.as_ref().ok().cloned();
+            }
+            if cancel.load(Ordering::SeqCst) {
+                self.cancel.store(true, Ordering::SeqCst);
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn drop_it(&self) {
+        self.cancel.store(true, Ordering::SeqCst);
+    }
+}
+
 fn listen_worker(gen: u64, cancel: Arc<AtomicBool>) {
     let hold = ST.lock().snap.holding;
     let rec = match Recorder::start(!hold) {
@@ -208,27 +267,46 @@ fn listen_worker(gen: u64, cancel: Arc<AtomicBool>) {
     };
     // Load the model while the user talks: recognition starts the moment they stop.
     kinora_captions::warm_speech_model();
-    let partial_cancel = Arc::new(AtomicBool::new(false));
     let partial_busy = Arc::new(AtomicBool::new(false));
+    let mut partial_cancel: Option<Arc<AtomicBool>> = None;
     // How long the last live transcript took (ms). When the model is too slow for live text on
     // this PC, stop running them: they only compete with the final recognition for the CPU.
     let partial_ms = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let mut last_partial = Instant::now();
     let lang = speech_lang();
+    let quick_on = settings::get_bool(keys::QUICK, true);
+    let mut early: Option<Early> = None;
+    let mut early_tries = 0usize;
+    let stop_partial = |pc: &mut Option<Arc<AtomicBool>>| {
+        if let Some(c) = pc.take() {
+            c.store(true, Ordering::SeqCst);
+        }
+    };
+    let mut last_meter = Instant::now();
     loop {
-        std::thread::sleep(Duration::from_millis(50));
+        // 20 ms ticks: a quick command can end the request within a tick of being heard.
+        std::thread::sleep(Duration::from_millis(20));
+        let holding;
         {
             let mut s = ST.lock();
             if s.gen != gen || cancel.load(Ordering::SeqCst) {
-                partial_cancel.store(true, Ordering::SeqCst);
+                stop_partial(&mut partial_cancel);
+                if let Some(e) = &early {
+                    e.drop_it();
+                }
                 return;
             }
+            holding = s.snap.holding;
             let lv = rec.level();
             s.snap.level = lv;
-            s.snap.levels.push(lv);
-            let n = s.snap.levels.len();
-            if n > LEVELS {
-                s.snap.levels.drain(..n - LEVELS);
+            // The meter keeps its 50 ms pace.
+            if last_meter.elapsed() >= Duration::from_millis(50) {
+                last_meter = Instant::now();
+                s.snap.levels.push(lv);
+                let n = s.snap.levels.len();
+                if n > LEVELS {
+                    s.snap.levels.drain(..n - LEVELS);
+                }
             }
             s.snap.listen_ms = rec.elapsed_ms() as u32;
             rec.set_auto(!s.snap.holding);
@@ -239,15 +317,37 @@ fn listen_worker(gen: u64, cancel: Arc<AtomicBool>) {
         if rec.auto_stop().is_some() {
             break;
         }
-        // A live transcript every ~2 s while the user speaks (one at a time).
-        if rec.heard_speech() && last_partial.elapsed() > Duration::from_millis(2000) && !partial_busy.load(Ordering::SeqCst) && partial_ms.load(Ordering::SeqCst) < 1500
+        // Early transcription: whisper starts during the pause, so the words are usually ready
+        // when the silence rule ends the request. Speaking again throws that attempt away.
+        let mark = rec.last_loud_ms();
+        if early.as_ref().is_some_and(|e| e.mark != mark) {
+            early.take().unwrap().drop_it();
+        }
+        if early.is_none() && early_tries < MAX_EARLY && rec.early_ready() {
+            early_tries += 1;
+            stop_partial(&mut partial_cancel); // give it the CPU
+            early = Some(Early::start(rec.samples_16k(), lang, mark, gen));
+        }
+        // A quick command ("scroll down") needs no long pause: stop as soon as it is heard.
+        if quick_on && !holding && rec.quiet_ms() >= vad::QUICK_STOP_MS && early.as_ref().and_then(Early::peek).is_some_and(|t| quick::parse(&t).is_some()) {
+            break;
+        }
+        // A live transcript every ~2 s while the user speaks (one at a time, not during an early
+        // one, and only with a model that is loaded, light and fast enough on this PC).
+        if early.is_none()
+            && rec.heard_speech()
+            && last_partial.elapsed() > Duration::from_millis(2000)
+            && !partial_busy.load(Ordering::SeqCst)
+            && partial_ms.load(Ordering::SeqCst) < 1500
             && kinora_captions::speech_model_warm()
             && kinora_captions::speech_model_light()
         {
             last_partial = Instant::now();
             partial_busy.store(true, Ordering::SeqCst);
             let samples = rec.samples_16k();
-            let (busy, pc, took) = (partial_busy.clone(), partial_cancel.clone(), partial_ms.clone());
+            let pc = Arc::new(AtomicBool::new(false));
+            partial_cancel = Some(pc.clone());
+            let (busy, took) = (partial_busy.clone(), partial_ms.clone());
             let _ = std::thread::Builder::new().name("kinora-assistant-partial".into()).spawn(move || {
                 let t0 = Instant::now();
                 let r = kinora_captions::transcribe_samples(&samples, lang, pc);
@@ -262,10 +362,19 @@ fn listen_worker(gen: u64, cancel: Arc<AtomicBool>) {
             });
         }
     }
-    partial_cancel.store(true, Ordering::SeqCst);
+    stop_partial(&mut partial_cancel);
     let heard = rec.heard_speech();
     let ms = rec.elapsed_ms();
+    let mark = rec.last_loud_ms();
     let samples = rec.finish();
+    // The early transcript is the request's when nothing was said after it started.
+    let early = early.filter(|e| {
+        let same = e.mark == mark;
+        if !same {
+            e.drop_it();
+        }
+        same
+    });
     {
         let mut s = ST.lock();
         if s.gen != gen {
@@ -282,7 +391,13 @@ fn listen_worker(gen: u64, cancel: Arc<AtomicBool>) {
         s.snap.phase = Phase::Transcribing;
     }
     changed();
-    match kinora_captions::transcribe_samples(&samples, lang, cancel.clone()) {
+    let ready = early.as_ref().and_then(|e| e.wait(&cancel));
+    let result = match ready {
+        Some(r) => Ok(r),
+        None if cancel.load(Ordering::SeqCst) => return,
+        None => kinora_captions::transcribe_samples(&samples, lang, cancel.clone()),
+    };
+    match result {
         Ok((text, used)) if !text.trim().is_empty() => {
             {
                 let mut s = ST.lock();
@@ -636,6 +751,53 @@ fn tool_defs() -> Vec<ToolDef> {
     kinora_agent::tools().into_iter().map(|t| ToolDef { name: t.name.to_owned(), description: t.description.to_owned(), schema: t.input_schema }).collect()
 }
 
+/// A quick command: its tool runs at once, no AI. False = it needs more than that (a
+/// confirmation): the request goes to the AI as usual.
+fn run_quick(gen: u64, text: &str, q: &quick::Quick, conv: &mut Conversation) -> bool {
+    let title = kinora_agent::describe_call(q.tool, &q.args);
+    {
+        let mut s = ST.lock();
+        if s.gen != gen {
+            return true;
+        }
+        s.snap.steps.push(Step { title: title.clone(), state: StepState::Running, preview: None });
+    }
+    changed();
+    let r = kinora_agent::execute(q.tool, &q.args);
+    if matches!(&r, Err(e) if e == kinora_agent::NEEDS_CONFIRMATION) {
+        ST.lock().snap.steps.clear();
+        return false;
+    }
+    let mut s = ST.lock();
+    if s.gen != gen {
+        return true;
+    }
+    match r {
+        Ok(_) => {
+            if let Some(st) = s.snap.steps.last_mut() {
+                st.state = StepState::Done;
+            }
+            let done = kinora_shell_core::tr("Done.");
+            conv.turns.push(Turn::User(text.to_owned()));
+            conv.turns.push(Turn::Model { text: format!("{done} ({title})"), calls: vec![], raw: None });
+            conv.trim(KEEP_TURNS);
+            s.snap.phase = Phase::Answer;
+            s.snap.answer = done;
+        }
+        Err(e) => {
+            if let Some(st) = s.snap.steps.last_mut() {
+                st.state = StepState::Failed;
+            }
+            fail(&mut s, "Kinora could not do that.", &e, None);
+        }
+    }
+    s.conv = std::mem::take(conv);
+    s.snap.follow_up = !s.conv.turns.is_empty();
+    drop(s);
+    changed();
+    true
+}
+
 fn run_request(gen: u64, cancel: Arc<AtomicBool>, text: String, lang: String) {
     let mut conv = {
         let mut s = ST.lock();
@@ -653,6 +815,13 @@ fn run_request(gen: u64, cancel: Arc<AtomicBool>, text: String, lang: String) {
         std::mem::take(&mut s.conv)
     };
     changed();
+    if settings::get_bool(keys::QUICK, true) {
+        if let Some(q) = quick::parse(&text) {
+            if run_quick(gen, &text, &q, &mut conv) {
+                return;
+            }
+        }
+    }
     let mut cfg = kinora_ai::config(Feature::Assistant);
     cfg.max_tokens = cfg.max_tokens.min(2000);
     let mut brain = RealBrain { cfg, cancel: cancel.clone() };

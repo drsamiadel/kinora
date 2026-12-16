@@ -197,7 +197,19 @@ pub(crate) fn defs() -> &'static [Def] {
         def!("scan_cleaner", "Measure cleanup", Read, 90,
             "Measure how much space Kinora's cleaner could free, per category, without deleting anything. Run this before run_cleaner.",
             || obj(json!({"categories": {"type": "array", "items": {"type": "string", "enum": ids(CLEANER_CATEGORIES.iter().copied())}, "maxItems": 20, "description": "Categories (default: the ones switched on in Settings → Cleaner)"}}), &[])),
+        def!("look", "Read the screen", Read, 15,
+            "Read the window in front (or the one whose title contains `window`) as text, one control per line: `id role \"name\" = \"value\" [password] [disabled] [focused]`. Use the ids with act. Kinora's own windows are skipped. Much faster and cheaper than a screenshot; pass `query` to list only controls whose name or value contains it. Needs Settings → Agent → 'Let AI tools see and use the screen'.",
+            || obj(json!({
+                "window": {"type": "string", "maxLength": 100, "description": "Part of the window title; empty = the window in front"},
+                "query": {"type": "string", "maxLength": 100, "description": "Only controls whose name or value contains this"}
+            }), &[])),
         // ---- Safe ------------------------------------------------------------------------------
+        def!("act", "Use the screen", Safe, 60,
+            "Click, type, press keys and scroll in the window from the last look, several steps in one call, then read the screen again (the result's `screen` is a fresh look, so you rarely need a separate look). Steps run in order; each step has exactly one action: {\"click\": id} | {\"double_click\": id} | {\"right_click\": id} | {\"click_at\": [x, y]} | {\"type\": text} (\\n presses Enter) | {\"keys\": \"ctrl+l\"} (space-separated chords, e.g. \"ctrl+a delete\") | {\"scroll\": lines, \"on\": id} (positive = down) | {\"focus\": window title part} | {\"wait_ms\": ms} | {\"wait_for_title\": text, \"timeout_ms\": ms}. Batch the steps you are sure of to save round trips. A click on Delete / Send / Pay and similar buttons asks the user on screen first (the answer may be 'declined by the user'). If the user moves the mouse or presses a key, the call stops and says so: then stop and ask the user. Never types into password boxes.",
+            || obj(json!({
+                "steps": {"type": "array", "minItems": 1, "maxItems": 30, "items": {"type": "object"}, "description": "The actions, in order"},
+                "look_after": {"type": "boolean", "description": "Read the screen again at the end (default true)"}
+            }), &["steps"])),
         def!("open_tool", "Open a tool", Safe, 3,
             "Open a Kinora tool page in the hub window (ids from list_tools, e.g. clean, diskmap, game, quran, downloads, notes).",
             || obj(json!({"id": {"type": "string", "enum": ids(TOOL_PAGES.iter().map(|t| t.0))}}), &["id"])),

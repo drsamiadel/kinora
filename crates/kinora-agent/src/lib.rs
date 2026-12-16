@@ -43,6 +43,7 @@
 //! | [`pipe`] | `\\.\pipe\Kinora.Agent` (token-authenticated) server + client, the `--mcp` entry |
 //! | [`confirm`] | ask the user to allow a Confirm tool (`services::confirm` or Kinora's dialog) |
 //! | [`module`] | Settings → Agent page, pipe lifetime, recording-state tracking |
+//! | [`screen`] | computer use: `look` (UI Automation elements of the window in front) and `act` (click / type / keys / scroll, stops when the user takes over) |
 #![cfg(windows)]
 #![warn(missing_docs)]
 
@@ -51,6 +52,7 @@ pub mod mcp;
 pub mod module;
 pub mod pipe;
 pub mod schema;
+pub mod screen;
 
 mod describe;
 mod exec;
@@ -118,6 +120,8 @@ pub mod keys {
     pub const ALLOW_CONFIRM: &str = "agent.allowConfirm";
     /// Serve `\\.\pipe\Kinora.Agent` for `kinora.exe --mcp` (Claude Desktop / Claude Code), default on.
     pub const MCP: &str = "agent.mcp";
+    /// `look` / `act` may read and use the screen (default off).
+    pub const COMPUTER_USE: &str = crate::screen::KEY;
 }
 
 /// Every tool, in a stable order (Read, then Safe, then Confirm).
@@ -208,14 +212,14 @@ pub(crate) fn automation_hooks() -> Option<AutomationHooks> {
 
 pub fn execute(name: &str, args: &Value) -> Result<Value, String> {
     let (d, args) = prepare(name, args, false)?;
-    run(d, args)
+    run(d, args, false)
 }
 
 /// Run a tool after the caller got the user's explicit OK for exactly this call (also runs
 /// Read / Safe tools). Refused while Confirm tools are turned off in Settings → Agent.
 pub fn execute_confirmed(name: &str, args: &Value) -> Result<Value, String> {
     let (d, args) = prepare(name, args, true)?;
-    run(d, args)
+    run(d, args, true)
 }
 
 /// [`execute`] (or [`execute_confirmed`] when `confirmed`) on a worker thread; `done` gets the
@@ -235,7 +239,20 @@ pub fn execute_async(name: &str, args: &Value, confirmed: bool, done: impl FnOnc
 pub fn execute_with(name: &str, args: &Value, ask: impl FnOnce(&str) -> bool) -> Result<Value, String> {
     let d = specs::def(name).ok_or_else(|| format!("unknown tool: {name}"))?;
     if d.risk != Risk::Confirm {
-        return execute(name, args);
+        // Some calls of a Safe tool ask first (an `act` click on "Delete").
+        return match execute(name, args) {
+            Err(e) if e == NEEDS_CONFIRMATION => {
+                let a = normalize(args);
+                if !confirm_allowed() {
+                    Err(NOT_ALLOWED.into())
+                } else if !ask(&describe_call(name, &a)) {
+                    Err(DECLINED.into())
+                } else {
+                    execute_confirmed(name, &a)
+                }
+            }
+            r => r,
+        };
     }
     let a = normalize(args);
     schema::validate(&(d.schema)(), &a)?;
@@ -257,7 +274,7 @@ pub fn execute_with(name: &str, args: &Value, ask: impl FnOnce(&str) -> bool) ->
 /// Largest result (serialised bytes) handed back; bigger lists are cut.
 pub const MAX_RESULT: usize = 48 * 1024;
 
-fn run(d: &'static specs::Def, args: Value) -> Result<Value, String> {
+fn run(d: &'static specs::Def, args: Value, confirmed: bool) -> Result<Value, String> {
     if kinora_shell_core::runtime::is_shell_thread() {
         return Err(ON_SHELL_THREAD.into());
     }
@@ -265,7 +282,7 @@ fn run(d: &'static specs::Def, args: Value) -> Result<Value, String> {
     let name = d.name;
     let spawned = std::thread::Builder::new().name(format!("kinora-agent-{name}")).spawn(move || {
         let _com = sysinfo::Com::init();
-        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::run(name, &args)));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::run(name, &args, confirmed)));
         let r = r.unwrap_or_else(|_| Err(format!("{name} failed unexpectedly")));
         let _ = tx.send(r);
     });
@@ -355,6 +372,8 @@ mod tests {
         for n in ["run_cleaner", "empty_recycle_bin", "uninstall_app", "set_setting", "delete_file", "kill_process", "extract_archive", "compress_video"] {
             assert_eq!(tool(n).unwrap().risk, Risk::Confirm, "{n}");
         }
+        assert_eq!(tool("look").unwrap().risk, Risk::Read);
+        assert_eq!(tool("act").unwrap().risk, Risk::Safe);
         for n in ["system_status", "list_tools", "get_setting", "list_tasks", "list_alarms", "list_downloads", "now_playing", "prayer_times", "search_files", "disk_usage", "scan_cleaner"] {
             assert_eq!(tool(n).unwrap().risk, Risk::Read, "{n}");
         }

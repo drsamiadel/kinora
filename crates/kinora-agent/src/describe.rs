@@ -58,6 +58,11 @@ pub fn describe(name: &str, a: &Value) -> String {
             p => trf!("Measure the space used in %ls", short(p, 80)),
         },
         "scan_cleaner" => tr("Measure how much space a cleanup would free"),
+        "look" => match s(a, "window") {
+            "" => tr("Read the window in front"),
+            w => trf!("Read the window “%ls”", short(w, 60)),
+        },
+        "act" => crate::screen::describe_act(a),
         "open_tool" => {
             let id = s(a, "id");
             let title = TOOL_PAGES.iter().find(|t| t.0 == id).map(|t| tr(t.1)).unwrap_or_else(|| id.to_owned());

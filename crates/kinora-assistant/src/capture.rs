@@ -137,6 +137,22 @@ impl Recorder {
         self.inner.lock().det.heard_speech()
     }
 
+    /// Quiet after speech long enough to start an early transcription ([`vad::EARLY_MS`]).
+    pub fn early_ready(&self) -> bool {
+        self.inner.lock().det.early_ready()
+    }
+
+    /// Quiet since the last loud chunk (ms).
+    pub fn quiet_ms(&self) -> f32 {
+        self.inner.lock().det.quiet_ms()
+    }
+
+    /// When the user last spoke (ms from the start): an early transcript is final while this
+    /// has not moved.
+    pub fn last_loud_ms(&self) -> f32 {
+        self.inner.lock().det.last_loud_ms()
+    }
+
     /// Recorded milliseconds.
     pub fn elapsed_ms(&self) -> f32 {
         self.inner.lock().det.elapsed_ms()

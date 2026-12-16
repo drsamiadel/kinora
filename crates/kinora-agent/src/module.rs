@@ -102,6 +102,8 @@ fn register_page() {
             header("Permissions"),
             toggle(keys::ALLOW_CONFIRM, "Allow AI tools to change things (Confirm tools)", true)
                 .hint("Cleaning up, moving files to the Recycle Bin, ending programs, uninstalling and changing settings. Kinora always asks you on screen first; off = always refused"),
+            toggle(keys::COMPUTER_USE, "Let AI tools see and use the screen", false)
+                .hint("Reads the controls of the window in front and clicks or types in it for the assistant or Claude. Move the mouse or press any key to take over at once. Clicks on Delete, Send, Pay and similar buttons ask you first; password boxes are never read or typed into"),
             header("Tools"),
             live_note("Reads only", || format!("{}: {}", tr("Reads only"), tool_list(Risk::Read))),
             live_note("Does it at once (easy to undo)", || format!("{}: {}", tr("Does it at once (easy to undo)"), tool_list(Risk::Safe))),
