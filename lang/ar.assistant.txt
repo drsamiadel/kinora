@@ -78,3 +78,6 @@ Speech model: %s, on this PC. It is accurate but heavy for short commands: downl
 Say “Kinora” to talk = قل «كينورا» للتحدث
 Kinora listens for its name with Windows' own speech recognition, on this PC only, then waits for your request. The microphone stays on while this is on. = يسمع كينورا اسمه بتعرّف الكلام المدمج في ويندوز، على هذا الجهاز فقط، ثم ينتظر طلبك. يبقى الميكروفون مفتوحًا طالما هذا الخيار مفعّل.
 Wake word status = حالة كلمة التنبيه
+Do simple commands at once, without the AI = نفّذ الأوامر البسيطة فورًا بدون الذكاء الاصطناعي
+“Scroll down”, “Go back”, “New tab”, “Pause”, “Timer 5 minutes”, “مرر لتحت”, “تايمر ٥ دقايق”… run on this PC in a fraction of a second. Anything longer goes to the AI as usual. Scrolling and keys need Settings → Agent → Let AI tools see and use the screen = “مرر لتحت” و“ارجع” و“تاب جديد” و“وقف” و“تايمر ٥ دقايق”… تُنفَّذ على هذا الكمبيوتر في جزء من الثانية، وأي طلب أطول يذهب إلى الذكاء الاصطناعي كالمعتاد. التمرير والاختصارات تحتاج الإعدادات ← الوكيل ← السماح لأدوات الذكاء الاصطناعي برؤية الشاشة واستخدامها
+Kinora could not do that. = لم يتمكن Kinora من تنفيذ ذلك.

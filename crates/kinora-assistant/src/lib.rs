@@ -7,7 +7,8 @@
 //! | Module | What |
 //! |---|---|
 //! | [`capture`] | default microphone (cpal), live level, 16 kHz mono for whisper |
-//! | [`vad`] | when to stop: 1.2 s of quiet after speech, nothing said for 8 s, 30 s at most |
+//! | [`vad`] | when to stop: 1.2 s of quiet after speech, nothing said for 8 s, 30 s at most; when an early transcription may start |
+//! | [`quick`] | quick commands ("scroll down", "تايمر ٥ دقايق") mapped straight to a tool, no AI |
 //! | [`agent`] | the tool-calling loop (max steps, 60 s budget, cancel, confirmation gate), behind traits |
 //! | [`prompt`] | system prompt, JSON-in-text protocol for models without tools, result fences |
 //! | [`session`] | the live request: phases, steps, confirmation, answer (what the notch shows) |
@@ -15,7 +16,9 @@
 //!
 //! **Speech to text is offline**: whisper through `kinora-captions` with the model the user
 //! downloaded in Settings → Captions (Small or Base preferred). Without a model the notch says so;
-//! typed requests still work.
+//! typed requests still work. Whisper starts during the pause after speech (an early
+//! transcription, kept when the user does not speak again), and a request whose transcript is a
+//! quick command ends after a short pause and runs without the AI.
 //!
 //! **Safety**: [`kinora_agent::Risk::Confirm`] tools run only after the user pressed Yes in the
 //! notch card showing [`kinora_agent::describe_call`]; tool output is fenced and labelled as data
@@ -32,13 +35,14 @@
 //!
 //! Settings page "Assistant" (`assistant.*`): `enabled` (on), `hotkey`, `pushToTalk` (0 hold or
 //! tap, 1 hold, 2 tap / tap), `language` (0 auto, 1 Arabic, 2 English), `sendResults` (on),
-//! `speak` (off), `maxSteps` (6).
+//! `speak` (off), `maxSteps` (6), `quick` (on).
 // The assistant runs the agent tools (kinora-agent), which are Windows-only for now.
 #![cfg(windows)]
 
 pub mod agent;
 pub mod capture;
 pub mod prompt;
+pub mod quick;
 pub mod session;
 pub mod speak;
 pub mod vad;
@@ -64,6 +68,8 @@ pub mod keys {
     pub const MAX_STEPS: &str = "assistant.maxSteps";
     /// Say "Kinora" to start talking (off).
     pub const WAKE: &str = "assistant.wake";
+    /// Quick commands ("scroll down", "تايمر ٥ دقايق") run at once without the AI (default on).
+    pub const QUICK: &str = "assistant.quick";
 }
 
 /// Settings page title.
@@ -154,6 +160,9 @@ pub fn register_settings() {
             })
             .visible_if(on),
             button("Download a speech model…", || kinora_shell_core::services::open_settings("Captions")).visible_if(|| enabled() && !has_speech_model()),
+            toggle(keys::QUICK, "Do simple commands at once, without the AI", true)
+                .hint("“Scroll down”, “Go back”, “New tab”, “Pause”, “Timer 5 minutes”, “مرر لتحت”, “تايمر ٥ دقايق”… run on this PC in a fraction of a second. Anything longer goes to the AI as usual. Scrolling and keys need Settings → Agent → Let AI tools see and use the screen")
+                .visible_if(on),
             header("Answers"),
             toggle(keys::SPEAK, "Read answers aloud", false).hint("Uses the Windows voices; an Arabic voice for Arabic answers when one is installed.").visible_if(on),
             slider(keys::MAX_STEPS, "Most actions per request", 1.0, 10.0, 1.0, 6.0).visible_if(on),

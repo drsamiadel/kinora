@@ -30,9 +30,12 @@ fn ok() -> Res {
     Ok(json!({"ok": true}))
 }
 
-/// The tool by name.
-pub fn run(name: &str, a: &Value) -> Res {
+/// The tool by name; `confirmed` = the user allowed this exact call.
+pub fn run(name: &str, a: &Value, confirmed: bool) -> Res {
     match name {
+        // ---- Computer use ----
+        "look" => crate::screen::look(s(a, "window"), s(a, "query")),
+        "act" => crate::screen::act(a, confirmed),
         // ---- Read ----
         "automation_schema" => match crate::automation_hooks() {
             Some(h) => Ok((h.schema)()),

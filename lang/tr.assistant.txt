@@ -78,3 +78,6 @@ Speech model: %s, on this PC. It is accurate but heavy for short commands: downl
 Say “Kinora” to talk = Konuşmak için “Kinora” deyin
 Kinora listens for its name with Windows' own speech recognition, on this PC only, then waits for your request. The microphone stays on while this is on. = Kinora, Windows'un kendi konuşma tanımasıyla yalnızca bu bilgisayarda adını dinler, sonra isteğinizi bekler. Bu açıkken mikrofon açık kalır.
 Wake word status = Uyandırma sözcüğü durumu
+Do simple commands at once, without the AI = Basit komutları yapay zekâ olmadan hemen uygula
+“Scroll down”, “Go back”, “New tab”, “Pause”, “Timer 5 minutes”, “مرر لتحت”, “تايمر ٥ دقايق”… run on this PC in a fraction of a second. Anything longer goes to the AI as usual. Scrolling and keys need Settings → Agent → Let AI tools see and use the screen = “Aşağı kaydır”, “Geri git”, “Yeni sekme”, “Duraklat”, “5 dakikalık zamanlayıcı”… bu bilgisayarda bir saniyeden kısa sürede çalışır. Daha uzun istekler her zamanki gibi yapay zekâya gider. Kaydırma ve tuşlar için Ayarlar → Ajan → Yapay zekâ araçlarının ekranı görmesine ve kullanmasına izin ver açık olmalı
+Kinora could not do that. = Kinora bunu yapamadı.

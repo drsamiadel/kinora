@@ -6,6 +6,11 @@
 //! stops ([`Stop::Silence`]); nothing said for 8 s stops ([`Stop::NoSpeech`]); 30 s is the
 //! longest request ([`Stop::MaxLength`]). Holding the key (push-to-talk) turns the silence rules
 //! off: only the release or the length limit ends it.
+//!
+//! Early transcription: once [`EARLY_MS`] of quiet follows speech ([`Detector::early_ready`]),
+//! the caller may start whisper on the audio so far. If no loud chunk came after it
+//! ([`Detector::last_loud_ms`] unchanged), that transcript is the request's, and is often ready
+//! by the time the silence rule fires.
 
 /// Quiet after speech that ends the request (ms).
 pub const SILENCE_MS: f32 = 1200.0;
@@ -15,6 +20,10 @@ pub const MAX_MS: f32 = 30_000.0;
 pub const NO_SPEECH_MS: f32 = 8000.0;
 /// Quietest level (RMS, full scale = 1) that can count as speech.
 pub const MIN_SPEECH: f32 = 0.012;
+/// Quiet after speech before an early transcription may start (ms).
+pub const EARLY_MS: f32 = 300.0;
+/// Quiet after speech that ends a request early when its transcript is a quick command (ms).
+pub const QUICK_STOP_MS: f32 = 450.0;
 /// Speech needs this many ms above the threshold before it counts (a click is not speech).
 const SPEECH_MIN_MS: f32 = 120.0;
 /// Once speech was heard, a chunk quieter than this share of the voice level is quiet.
@@ -40,11 +49,12 @@ pub struct Detector {
     speech: bool,
     /// Level of the user's voice (average of the loud chunks), 0 before speech.
     voice: f32,
+    last_loud_ms: f32,
 }
 
 impl Detector {
     pub fn new(auto: bool) -> Detector {
-        Detector { auto, noise: 0.004, loud_ms: 0.0, quiet_ms: 0.0, total_ms: 0.0, speech: false, voice: 0.0 }
+        Detector { auto, noise: 0.004, loud_ms: 0.0, quiet_ms: 0.0, total_ms: 0.0, speech: false, voice: 0.0, last_loud_ms: 0.0 }
     }
 
     /// Something was said.
@@ -55,6 +65,21 @@ impl Detector {
     /// Milliseconds fed so far.
     pub fn elapsed_ms(&self) -> f32 {
         self.total_ms
+    }
+
+    /// Quiet so far since the last loud chunk (ms).
+    pub fn quiet_ms(&self) -> f32 {
+        self.quiet_ms
+    }
+
+    /// When the last loud chunk ended (ms from the start); changes whenever the user speaks again.
+    pub fn last_loud_ms(&self) -> f32 {
+        self.last_loud_ms
+    }
+
+    /// Speech, then at least [`EARLY_MS`] of quiet: a transcript started now is likely final.
+    pub fn early_ready(&self) -> bool {
+        self.speech && self.quiet_ms >= EARLY_MS
     }
 
     /// Speech threshold now.
@@ -70,6 +95,7 @@ impl Detector {
         let loud = rms > cut;
         let step = (ms / 50.0).min(1.0);
         if loud {
+            self.last_loud_ms = self.total_ms;
             self.loud_ms += ms;
             self.quiet_ms = 0.0;
             if self.loud_ms >= SPEECH_MIN_MS {
@@ -170,6 +196,26 @@ mod tests {
         assert_eq!(run(&mut d, 0.2, 500.0), None);
         assert_eq!(run(&mut d, 0.001, 9000.0), None);
         assert_eq!(run(&mut d, 0.001, 21_000.0), Some(Stop::MaxLength));
+    }
+
+    #[test]
+    fn early_transcription_window() {
+        let mut d = Detector::new(true);
+        run(&mut d, 0.2, 600.0);
+        let spoke = d.last_loud_ms();
+        assert!(spoke >= 580.0 && !d.early_ready());
+        run(&mut d, 0.002, 280.0);
+        assert!(!d.early_ready());
+        run(&mut d, 0.002, 40.0);
+        assert!(d.early_ready() && d.quiet_ms() >= EARLY_MS);
+        assert_eq!(d.last_loud_ms(), spoke, "quiet keeps the mark");
+        run(&mut d, 0.2, 100.0);
+        assert!(d.last_loud_ms() > spoke && !d.early_ready(), "speaking again moves the mark");
+        // A click before any speech never opens the window.
+        let mut d = Detector::new(true);
+        d.feed(0.5, 20.0);
+        run(&mut d, 0.001, 600.0);
+        assert!(!d.early_ready());
     }
 
     #[test]
